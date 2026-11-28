@@ -82,5 +82,5 @@ for c in "${crates[@]}"; do
 done
 
 sec "built"
-[ "${KWM:-1}" = 0 ] || ok "$KWM_SRC/rust/target/$CFG/kosmos"
+[ "${KWM:-1}" = 0 ] || ok "$KWM_SRC/target/$CFG/kosmos"
 for c in "${crates[@]}"; do ok "$root/$c/target/$CFG/$c"; done

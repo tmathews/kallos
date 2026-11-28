@@ -74,7 +74,7 @@ runs() {
 # inherits it, and nothing in the live session can have it.
 # The compositor under test: its binary for a config, and its process name.
 wm_bin() {
-	echo "$root/kosmos/rust/target/$1/kosmos"
+	echo "$root/kosmos/target/$1/kosmos"
 }
 WM=kosmos
 

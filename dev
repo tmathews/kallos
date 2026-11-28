@@ -246,7 +246,7 @@ phase_binaries() {
 			# their own crate target dirs — the same split scripts/install.sh
 			# makes.
 			case "$c" in
-				kosmos) built="$root/kosmos/rust/target/$CFG/kosmos" ;;
+				kosmos) built="$root/kosmos/target/$CFG/kosmos" ;;
 				*) built="$root/$c/target/$CFG/$c" ;;
 			esac
 			inst="$PREFIX/bin/$c"

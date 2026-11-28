@@ -85,7 +85,7 @@ binaries declare `kallos = { path = "../kallos-lib" }`.
 
 | | |
 |---|---|
-| `kosmos/` | the compositor (its own cargo workspace). Binary: `kosmos` |
+| `kosmos/` | the compositor (its own cargo workspace, plus C test clients under muon). Binary: `kosmos` |
 | `kallosd/` | the session daemon and session root |
 | `kallosctl/` | the control CLI |
 | `hajime/` | the overlay |

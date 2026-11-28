@@ -32,7 +32,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 . "$root/scripts/lib/out.sh"
 . "$root/scripts/lib/detect.sh"
 kosmos_src="${KWM_SRC:-$root/kosmos}"
-kosmos_bin="$kosmos_src/rust/target/$cfg/kosmos"
+kosmos_bin="$kosmos_src/target/$cfg/kosmos"
 
 # name -> built path. The Rust four come from their own crate target dirs.
 crates=(kallosd kallosctl hajime phylax)
