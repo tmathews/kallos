@@ -41,7 +41,12 @@
 [submodule "sentinel"]
 	path = sentinel
 	url = git@github.com:tmathews/sentinel.git
+	branch = main
 [submodule "techne"]
 	path = techne
 	url = git@github.com:tmathews/techne.git
+	branch = main
+[submodule "dromos"]
+	path = dromos
+	url = git@github.com:tmathews/dromos.git
 	branch = main

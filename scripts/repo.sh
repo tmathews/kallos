@@ -58,9 +58,9 @@ cd "$(dirname "$0")/.."
 root="$PWD"
 . "$root/scripts/lib/out.sh"
 
-# The eleven. kbrowser has no remote yet, so it stays a plain sibling clone,
+# The thirteen. kbrowser has no remote yet, so it stays a plain sibling clone,
 # ignored by the root (see .gitignore).
-mods=(kosmos kallos-lib kallosd kallosctl hajime yggdrasil torrential renzoku phylax library techne)
+mods=(kosmos kallos-lib kallosd kallosctl hajime yggdrasil torrential renzoku phylax library techne sentinel dromos)
 
 # One row per submodule. These shadow nothing in lib/out.sh: the plain labels
 # there take a message, these take a name and a detail, so they get their own

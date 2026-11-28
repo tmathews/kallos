@@ -105,9 +105,8 @@ Flags
   --yes         answer yes to every offer. Includes the boot configuration,
                 which edits /etc and /boot and needs a reboot — say it on
                 purpose
-  --apps        also build/install yggdrasil, torrential, renzoku, library and
-                techne,
-                and sentinel (the assistant)
+  --apps        also build/install yggdrasil, torrential, renzoku, library,
+                techne, dromos, and sentinel (the assistant)
   --debug       build the debug config (default: release)
   --release     build the release config
   --prefix=P    install prefix (default /usr/local; a user prefix needs no sudo
@@ -240,7 +239,7 @@ phase_binaries() {
 	if [ "$DRY" = 1 ]; then
 		hdr "binaries — $CFG -> $PREFIX"
 		local c built inst bins=(kosmos kallosd kallosctl hajime phylax)
-		[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne)
+		[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne dromos)
 		for c in "${bins[@]}"; do
 			# kosmos comes out of its cargo workspace, the other four out of
 			# their own crate target dirs — the same split scripts/install.sh
@@ -340,7 +339,7 @@ pending=""
 # testing the new code on it is a confusing way to find that out.
 stale_running() {
 	local c p bins=(kosmos kallosd hajime phylax)
-	[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne)
+	[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne dromos)
 	for c in "${bins[@]}"; do
 		for p in $(pgrep -x -u "$(id -u)" "$c" || true); do
 			if [ "$(readlink "/proc/$p/exe" 2>/dev/null)" = "$PREFIX/bin/$c (deleted)" ]; then

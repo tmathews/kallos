@@ -94,6 +94,7 @@ binaries declare `kallos = { path = "../kallos-lib" }`.
 | `yggdrasil/` `torrential/` `renzoku/` | apps — opt-in, `--apps` |
 | `library/` | the media library and launcher (working name; repo `bunko`) — opt-in, `--apps` |
 | `techne/` | the drawing app — opt-in, `--apps` |
+| `dromos/` | the smart-trainer app (FTMS over Bluetooth) — opt-in, `--apps` |
 | `sentinel/` | the assistant — opt-in, `--apps` |
 
 `kbrowser/` is **not** a submodule — it has no remote yet. Clone it alongside
