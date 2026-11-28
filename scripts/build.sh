@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
 # Build the whole Kallos suite from the top of the tree.
 #
-# The suite is now four Rust binaries and one C one:
+# The suite is five Rust binaries:
 #
-#   kallosd    the system daemon and session root   (Rust)
-#   kallosctl  the control CLI                      (Rust)
-#   hajime     the overlay                          (Rust)
-#   phylax     the locker and greeter               (Rust)
-#   kosmos     the compositor                       (C, ./kosmos)
+#   kallosd    the system daemon and session root
+#   kallosctl  the control CLI
+#   hajime     the overlay
+#   phylax     the locker and greeter
+#   kosmos     the compositor (./kosmos, its own cargo workspace)
 #
-# kosmos is the last C component and has its own tree here — ./kosmos, the
-# compositor's own name. It is built by
-# delegating to kosmos/scripts/build.sh, which owns the muon setup, the wlroots
-# subproject and the vendored wlroots patches — there is no second copy of that
-# knowledge here. KWM_SRC relocates it.
+# kosmos is built by delegating to kosmos/scripts/build.sh, which owns the
+# Smithay checkout + patches and the muon build of its C test clients — there
+# is no second copy of that knowledge here. KWM_SRC relocates it.
 #
 # Everything is built UNPRIVILEGED, before scripts/install.sh runs under the
 # sudo a system prefix needs: cargo under sudo would leave root-owned artifacts
@@ -63,8 +61,7 @@ hdr "build — $CFG${APPS:+, with apps}"
 
 [ "${sentinel_absent:-0}" = 1 ] && skip "sentinel (not checked out: git submodule update --init sentinel)"
 
-# ---- kosmos (C, via its own muon build) --------------------------------------
-# Builds the compositor and its eight synthetic test clients.
+# ---- kosmos (its own workspace, plus the test clients) ----------------------
 KWM_SRC="${KWM_SRC:-$root/kosmos}"
 if [ "${KWM:-1}" = 0 ]; then
 	skip "kosmos (KWM=0)"
@@ -73,18 +70,10 @@ elif [ ! -x "$KWM_SRC/scripts/build.sh" ]; then
 else
 	act "building kosmos ($CFG) in $KWM_SRC"
 	"$KWM_SRC/scripts/build.sh" "$BT"
-	# kosmos-ng, the Smithay port (kosmos/docs/smithay-port.md): installed
-	# beside kosmos, run when the `compositor` setting names it. Only in a
-	# kosmos tree that has it.
-	if [ -f "$KWM_SRC/rust/kosmos-ng/Cargo.toml" ]; then
-		act "building kosmos-ng ($CFG)"
-		(cd "$KWM_SRC/rust" && cargo build -p kosmos-ng $([ "$CFG" = release ] && echo --release))
-	fi
 fi
 
 # ---- the Rust suite -------------------------------------------------------
-# cargo's profile directory names happen to match our config names, which is
-# what lets install.sh use one $CFG for both halves of the tree.
+# cargo's profile directory names happen to match our config names.
 command -v cargo >/dev/null || die "cargo not found"
 for c in "${crates[@]}"; do
 	[ -f "$root/$c/Cargo.toml" ] || die "missing $root/$c/Cargo.toml"
@@ -93,5 +82,5 @@ for c in "${crates[@]}"; do
 done
 
 sec "built"
-[ "${KWM:-1}" = 0 ] || ok "$KWM_SRC/builds/$CFG/src/kosmos"
+[ "${KWM:-1}" = 0 ] || ok "$KWM_SRC/rust/target/$CFG/kosmos"
 for c in "${crates[@]}"; do ok "$root/$c/target/$CFG/$c"; done

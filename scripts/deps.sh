@@ -49,17 +49,17 @@ esac
 # Split by who needs them, so that when a component moves or dies it is obvious
 # which packages leave with it.
 
-# Toolchain. clang >= 19 for #embed (kcore/version.c); the tree targets 22.
+# Toolchain. clang builds kosmos's C test clients (gnu23) and the `cc` crate's
+# bits of the Rust tree; glslang compiles kallos-lib's shaders.
 build=(base-devel clang git pkgconf glslang rust)
 
-# kosmos and the wlroots 0.18.2 it builds as a subproject. libseat comes from
-# seatd, libudev from systemd-libs, and gbm/EGL/GLESv2 from mesa — those three
-# are pkg-config module names rather than package names, hence the mapping.
-# libdisplay-info and hwdata are wlroots' own hard deps; libliftoff and lcms2
-# are its optional ones and live in `optional` below.
-kosmos=(wayland wayland-protocols libxkbcommon pixman libdrm libinput seatd
-        systemd-libs mesa vulkan-headers vulkan-icd-loader hwdata
-        libdisplay-info)
+# kosmos: the system libraries its -sys crates link (libseat comes from seatd,
+# libudev from systemd-libs — pkg-config module names rather than package
+# names, hence the mapping; libdisplay-info reads EDIDs; mesa is the Vulkan
+# drivers and, for the test clients, gbm), wayland-protocols + libdrm for
+# the clients' protocol XML and plane-client.
+kosmos=(wayland wayland-protocols libxkbcommon libdrm libinput seatd
+        systemd-libs mesa vulkan-icd-loader libdisplay-info)
 
 # System libraries the Rust half links. kallosd -> libpulse-sys; hajime's
 # rodio -> cpal -> alsa-sys. Everything else in the Rust tree is either pure
@@ -85,10 +85,9 @@ runtime=(xdg-desktop-portal xdg-desktop-portal-gtk pipewire-pulse bluez
 
 # Nice to have: a fallback locker (phylax is the default now) and a terminal,
 # yggdrasil's clipboard and file handlers, `lspci` for kallosd's sysinfo,
-# wlroots' optional plane-offload and colour-management deps, and ffmpeg, which
-# library runs (never links) for video durations and thumbnails — without it
-# those are skipped.
-optional=(swaylock foot wl-clipboard imv mpv libliftoff lcms2 ffmpeg)
+# and ffmpeg, which library runs (never links) for video durations and
+# thumbnails — without it those are skipped.
+optional=(swaylock foot wl-clipboard imv mpv ffmpeg)
 
 # ---- what's missing -------------------------------------------------------
 # pacman -T is the right tool: it needs no root, and prints exactly the
@@ -150,8 +149,8 @@ else
 fi
 
 # ---- muon -----------------------------------------------------------------
-# kosmos/scripts/build.sh hard-fails without it, so this is not optional; it is
-# just not a package. The bootstrap clones muon, self-builds it with clang and
+# kosmos's C test clients build with it (kosmos/scripts/build.sh; APPS=0 skips
+# them), so this is not optional; it is just not a package. The bootstrap clones muon, self-builds it with clang and
 # installs to ~/.local/bin. samurai ships inside it (`muon samu`), so there is
 # no separate ninja to find.
 if [ "${NO_MUON:-0}" != 1 ] && ! command -v muon >/dev/null; then

@@ -13,16 +13,14 @@ cd "$(dirname "$0")"
 MODE="${1:-debug}"
 PREFIX="${PREFIX:-/usr/local}"
 
-# build.sh builds the whole suite — the cargo crates plus kosmos through its own
-# muon tree in ./kosmos — so the session always runs the current tree. It runs
-# unprivileged; only the install needs sudo.
+# build.sh builds the whole suite, so the session always runs the current
+# tree. It runs unprivileged; only the install needs sudo.
 scripts/build.sh "$MODE"
 sudo scripts/install.sh "$MODE"
 
 # KWM_PLANES_DUMP=1 -> dump each window's surface tree (which subsurface is a
 #   dmabuf, its format/modifier) — the first thing to look at when a video
-#   doesn't engage. --verbose -> every kosmos category at DEBUG (wlroots
-#   stays at INFO unless KALLOS_LOG names it: KALLOS_LOG=wlroots=debug).
+#   doesn't engage. --verbose -> every kosmos category at DEBUG.
 # KALLOS_LOG_TARGET=stderr -> keep the whole run (daemon, compositor, overlay,
 #   everything they spawn) in /tmp/test.log instead of the journal, which is
 #   where a normal greetd session logs (journalctl --user -t kosmos).
@@ -36,8 +34,6 @@ KWM_PLANES_DUMP=1 KALLOS_LOG_TARGET=stderr \
 # After it exits (or you stop it), check:
 #   grep -E "ENGAGED|flip-only|not scannable|commit failed" /tmp/test.log
 #   coredumpctl list kosmos        # should show NO new crash
-# Note kosmos's SIGTERM teardown still aborts on a wlroots wlr_session_lock_v1
-# assertion — a known bug, tracked separately.
 #
 # hajime's output, crash backtraces included, lands in the same file; kallosd
 # logs how every child exited ("compositor killed by SIGSEGV (core dumped)").

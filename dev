@@ -33,8 +33,8 @@
 #   scripts/lib/detect.sh  what this machine is: init, seat backend, packaging
 #   scripts/net.sh      networkd, resolved, iwd, DHCP, the resolv.conf stub
 #   scripts/repo.sh     the submodule engine
-#   scripts/deps.sh     packages + muon
-#   scripts/build.sh    kosmos via muon, then cargo
+#   scripts/deps.sh     packages + muon (the C test clients' build)
+#   scripts/build.sh    cargo, then muon for kosmos's test clients
 #   scripts/install.sh  copy the binaries into $PREFIX — only ever copies
 #   scripts/session.sh  the login screen + the boot GPU
 #   scripts/boot.sh     kernel flags, initramfs, loader timeout
@@ -68,8 +68,8 @@ Commands
   install       [default] the whole machine, in this order, each one checked
                 and then offered:
                   submodules   moved to the commits this repo records
-                  packages     pacman's list, then muon from source
-                  build        kosmos through muon, then cargo
+                  packages     pacman's list, then muon from source (test clients)
+                  build        cargo (kosmos, then the suite), muon for the test clients
                   binaries     copied into $PREFIX
                   network      networkd/resolved/iwd, DHCP, the resolver
                   login screen greetd + phylax, and the GPU in the initramfs
@@ -240,15 +240,13 @@ phase_binaries() {
 	if [ "$DRY" = 1 ]; then
 		hdr "binaries — $CFG -> $PREFIX"
 		local c built inst bins=(kosmos kallosd kallosctl hajime phylax)
-		[ -f "$root/kosmos/rust/kosmos-ng/Cargo.toml" ] && bins+=(kosmos-ng)
 		[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne)
 		for c in "${bins[@]}"; do
-			# kosmos comes out of muon's build tree, kosmos-ng out of kosmos's
-			# cargo workspace, the Rust four out of their own crate target dirs
-			# — the same split scripts/install.sh makes.
+			# kosmos comes out of its cargo workspace, the other four out of
+			# their own crate target dirs — the same split scripts/install.sh
+			# makes.
 			case "$c" in
-				kosmos) built="$root/kosmos/builds/$CFG/src/kosmos" ;;
-				kosmos-ng) built="$root/kosmos/rust/target/$CFG/kosmos-ng" ;;
+				kosmos) built="$root/kosmos/rust/target/$CFG/kosmos" ;;
 				*) built="$root/$c/target/$CFG/$c" ;;
 			esac
 			inst="$PREFIX/bin/$c"
@@ -341,7 +339,7 @@ pending=""
 # was up during the install keeps the old build until it is restarted — and
 # testing the new code on it is a confusing way to find that out.
 stale_running() {
-	local c p bins=(kosmos kosmos-ng kallosd hajime phylax)
+	local c p bins=(kosmos kallosd hajime phylax)
 	[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne)
 	for c in "${bins[@]}"; do
 		for p in $(pgrep -x -u "$(id -u)" "$c" || true); do

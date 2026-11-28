@@ -7,7 +7,6 @@
 #   scripts/rig.sh stop
 #   scripts/rig.sh verify [debug|release]   the session checks, headless
 #
-# RIG_KOSMOS=ng runs any of them on kosmos-ng, the Smithay port
 # (kosmos/docs/smithay-port.md), instead of the C kosmos.
 #
 # window    kosmos opens as a window on the live desktop (the wayland backend,
@@ -75,13 +74,9 @@ runs() {
 # inherits it, and nothing in the live session can have it.
 # The compositor under test: its binary for a config, and its process name.
 wm_bin() {
-	case "${RIG_KOSMOS:-}" in
-		ng) echo "$root/kosmos/rust/target/$1/kosmos-ng" ;;
-		*) echo "$root/kosmos/builds/$1/src/kosmos" ;;
-	esac
+	echo "$root/kosmos/rust/target/$1/kosmos"
 }
 WM=kosmos
-[ "${RIG_KOSMOS:-}" = ng ] && WM=kosmos-ng
 
 rpids() {
 	local p
@@ -199,7 +194,7 @@ start() {
 		[ -S "$outer" ] || die "no outer compositor at $outer"
 		extra+=(WAYLAND_DISPLAY="$outer" WLR_BACKENDS=wayland)
 	elif [ "$mode" = headless ]; then
-		extra+=(WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=vulkan)
+		extra+=(WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1)
 	fi
 
 	launch "$KD" --verbose --wm "$KOSMOS --verbose" --overlay "$HAJIME"
