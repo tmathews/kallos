@@ -14,7 +14,9 @@
 # Two checks, and they are a pair:
 #
 #   1. the login screen — /etc/greetd/config.toml is phylax's rather than the
-#      agreety one Arch's package ships, and greetd is enabled.
+#      agreety one Arch's package ships, greetd is enabled, and
+#      /var/lib/phylax/kallos is yours (the session keeps the login screen's
+#      copy of your monitor layout and wallpaper there).
 #   2. the GPU in the initramfs — delegated to `scripts/boot.sh initramfs`,
 #      which owns that knowledge; there is no second copy of it here.
 #
@@ -54,6 +56,8 @@ fixnote() { [ "$mode" = check ] && note "run: $*"; return 0; }
 
 src_conf="$root/phylax/data/greetd/config.toml"
 etc_conf="${GREETD_CONF:-/etc/greetd/config.toml}"
+# kallosd's sys/greeter.rs DIR; phylax-greeter's XDG_CONFIG_HOME + /kallos.
+look_dir="/var/lib/phylax/kallos"
 
 # What needs doing. Each entry is a key; the actions are dispatched off them
 # below, so the report and the fix cannot drift apart. Named `pending` rather
@@ -123,6 +127,25 @@ else
 		fixnote "sudo usermod -aG seat greeter"
 		pending+=(seatgrp)
 	fi
+
+	# The login screen's look: a directory the session (kallosd's
+	# sys/greeter.rs) keeps a copy of the displays file, the wallpaper and the
+	# login mode in, and the greeter's kosmos reads them from
+	# (XDG_CONFIG_HOME in data/greetd/phylax-greeter). Owned by the user who
+	# installs, world-readable so the `greeter` account can read it. Without
+	# it the login screen is black on the first output it finds — which is
+	# all it costs, so this is a todo, not an error.
+	if [ ! -d "$look_dir" ]; then
+		todo "$look_dir does not exist — the login screen won't share your monitor layout or wallpaper"
+		fixnote "sudo install -d -o $(id -un) -m755 $look_dir"
+		pending+=(look)
+	elif [ ! -O "$look_dir" ]; then
+		todo "$look_dir belongs to $(stat -c %U "$look_dir"), so your session can't update the login screen"
+		fixnote "sudo chown $(id -un) $look_dir"
+		pending+=(look)
+	else
+		ok "$look_dir is yours — the login screen follows your layout and wallpaper"
+	fi
 fi
 
 # ---- the fix --------------------------------------------------------------
@@ -167,6 +190,11 @@ if [ "${#pending[@]}" -gt 0 ] && [ "$mode" = apply ]; then
 					seatgrp)
 						act "usermod -aG seat greeter"
 						sudo usermod -aG seat greeter
+						;;
+					look)
+						act "$look_dir, owned by $(id -un)"
+						sudo install -d -m755 "$(dirname "$look_dir")"
+						sudo install -d -o "$(id -un)" -m755 "$look_dir"
 						;;
 				esac
 			done
