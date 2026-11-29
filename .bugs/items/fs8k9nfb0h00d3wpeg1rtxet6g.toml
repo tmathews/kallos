@@ -1,0 +1,16 @@
+id = "fs8k9nfb0h00d3wpeg1rtxet6g"
+kind = "todo"
+title = "[boot] Seamless greeter->session handoff: retain scanout + shared keyframe"
+description = """
+Today (phylax/docs/boot.md 'Still open'): greetd tears down the greeter kosmos and the session starts a second one (uid separation). ~0.25 s with no DRM master; phylax fades to black 150 ms, new kosmos fades in 300 ms. fbcon=vc:2-6 already stops VT1's text being repainted.
+
+1. Retain scanout across the gap (the Plymouth --retain-splash trick): the outgoing kosmos presents its final frame, DROP_MASTERs but keeps the DRM fd open until the next master commits. Closing the fd is what removes the FB and lets fbdev restore. Problem: greetd/logind kill the greeter scope, so the fd must be handed (SCM_RIGHTS) to a holder outside it (system-level helper or kallosd's system half, TBD), which closes it once the session kosmos has shown its first frame.
+2. Shared keyframe instead of fade-to-black: the session kosmos can't read the greeter's FB back (GETFB2 handles need CAP_SYS_ADMIN), so the greeter ends on a frame the session can reproduce exactly (e.g. blurred wallpaper + clock, inputs already mirrored in /var/lib/phylax/kallos) and the session kosmos starts on it and animates into the desktop. macOS-style.
+3. TTY access: kosmos owns Ctrl+Alt+Fn (world.rs change_vt). Option to not bind VT switching in a normal session; rescue stays via the fallback boot entry. Optionally disable fbdev emulation entirely (verify the knob on 7.x) - removes the GPU console outright.
+
+Open: where the fd holder lives; whether amdgpu/nvidia keep the plane lit on DROP_MASTER without a close (test on both the Framework and the AW eGPU)."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-11-29T17:54:06.424479883Z"
+updated_at = "2026-11-29T17:54:06.424504829Z"

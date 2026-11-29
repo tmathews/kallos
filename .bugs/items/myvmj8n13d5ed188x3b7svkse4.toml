@@ -1,0 +1,20 @@
+id = "myvmj8n13d5ed188x3b7svkse4"
+kind = "todo"
+title = "[hajime] Make hajime a compositor 'home' role instead of a layer-shell overlay"
+description = """
+Problem: hajime is a layer-shell overlay, so any ordinary window it causes (yggdrasil via the FileChooser portal) opens underneath it; wallpaper.rs hides the overlay around the picker as a workaround.
+
+Proposal: a privileged 'home' role kosmos grants only to the kallosd-launched hajime (private protocol or a trusted client fd). Not tiled, not in alt-tab. Summon = kosmos swaps it in place of the workspace and owns the transition.
+- Rule: any toplevel mapped while home is up stacks above it; closing it returns focus to home. Covers the portal picker without parent plumbing (termfilechooser launches a terminal, so xdg_foreign parenting wouldn't survive anyway).
+- Hide keeps the last buffer: kosmos just stops drawing it, so summon can animate before hajime redraws (retires the M1 hide/show-without-swapchain question).
+- Normal keyboard focus replaces the exclusive grab; global binds stay in kosmos.
+- kosmos renders the frosted desktop (frost.rs) under the home surface; hajime keeps clearing transparent.
+- Layer-shell stays for the locker and notifications.
+- Same transition machinery can drive the login->desktop animation (see the [boot] handoff item).
+
+Open: one home per output, or only on the summoning output."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-11-29T17:54:06.427812657Z"
+updated_at = "2026-11-29T17:54:06.427830530Z"

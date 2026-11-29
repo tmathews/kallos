@@ -1,0 +1,21 @@
+id = "b07ynd2tjx1hq2x022xrqw65d4"
+kind = "todo"
+title = "[cursor] kallos-lib: use cursor-shape-v1 instead of drawing its own cursor"
+description = """
+kosmos already serves wp_cursor_shape_manager_v1 (kosmos/src/extras.rs, Smithay maps set_shape to CursorImageStatus::Named, cursor.rs draws it from cursor_theme/cursor_size with alt names, per-output scale, animation).
+
+kallos-lib does not use it: window/wayland.rs loads wayland-cursor at a fixed 24 px, from $XCURSOR_THEME rather than kosmos's cursor_theme, first frame only, one theme copy per app. So app cursors stay small on HiDPI and ignore cursor_size.
+
+Plan: bind the manager, get_pointer + get_tablet_tool_v2 devices, set_shape on Enter. Replace set_cursor(&[&str]) with a typed Cursor enum matching the protocol's shapes (one way to write it). Keep wayland-cursor only as the fallback when the global is missing. Callers: hajime overlay.rs, techne main.rs, phylax app.rs.
+
+Also: cursor_size/cursor_theme are read once by kosmos (daemon.rs reload_settings keeps the old values); make the size live-reloadable."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "open"
+created_at = "2026-11-29T17:54:06.419020104Z"
+updated_at = "2026-11-29T17:58:49.731658718Z"
+
+[[notes]]
+timestamp = "2026-11-29T17:58:49.731657576Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "2026-11-29: implemented, uncommitted. kallos-lib window/wayland/cursor.rs: Cursor enum (the v1 shapes), set_cursor(Cursor), shape devices for the pointer and every tablet tool; the wayland-cursor fallback is kept only when the global is missing and sizes from XCURSOR_SIZE. hajime/techne/phylax ported. kosmos: cursor_theme/cursor_size reload live (old images retired through decor's trash, cursor_gen bumped for the plane). Headless rig verified: techne sends set_shape(crosshair); 24 -> 64 px via kallosctl config reload. Untested: the fallback path, the pen path (no tablet in the rig), hardware cursor plane at large sizes (falls back to software when bigger than the plane)."
