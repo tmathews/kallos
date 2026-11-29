@@ -1,0 +1,14 @@
+id = "ff38z7rwqd4wf42m52hhaeh33c"
+kind = "todo"
+title = "[hw] logi module: Logitech HID++ 2.0 (battery, DPI, SmartShift, buttons)"
+description = """
+Part of #xw6r, phase 3. Replaces Solaar (removed from the host for its GTK3 dependency; it was never configured).
+
+Target device: Logitech mouse 046D:B023 over Bluetooth (hidraw works over BT, unlike the 8BitDo). Start with info + battery and show; add apply (DPI, SmartShift, reprogrammable buttons) once reads work. Ship a udev uaccess rule, since Solaar's 42-logitech-unify-permissions.rules goes away with it.
+
+Reference: Solaar's logitech_receiver Python package for feature IDs and setting encodings. Port the parts needed; no runtime dependency."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-11-29T16:47:04.001168359Z"
+updated_at = "2026-11-29T16:47:04.001184288Z"

@@ -1,0 +1,12 @@
+id = "ww88qr4wkd1995rgnz7ze2a740"
+kind = "todo"
+title = "[hw] Split bitdo and fwpad into lib + thin CLI behind a Device trait"
+description = """
+Part of #xw6r, phase 2.
+
+Define the Device trait (identify, info, read_config -> TOML, apply with dry run, optional firmware/test/backup capabilities) and move bitdo's and fwpad's logic into lib crates that implement it. The CLIs keep their current commands and become thin wrappers. fwpad's firmware build stays out of the lib's default features (see the open question in #xw6r)."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-11-29T16:47:03.998718099Z"
+updated_at = "2026-11-29T16:47:03.998739208Z"

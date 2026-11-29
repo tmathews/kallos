@@ -1,0 +1,12 @@
+id = "g78qa9txvs3pvagp1755tp7x20"
+kind = "todo"
+title = "[hw] Re-apply device settings on hotplug/reconnect"
+description = """
+Part of #xw6r, phase 4.
+
+Some settings don't survive a power-cycle or reconnect (Logitech DPI/SmartShift are the known case). Re-apply the saved config when a managed device appears. Decide between kallosd watching udev via the core crate's hotplug events (session-aware, runs as the user) and udev RUN rules calling the CLI (runs as root, outside the session). Leaning kallosd."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+created_at = "2026-11-29T16:47:04.003689017Z"
+updated_at = "2026-11-29T16:47:04.003704485Z"

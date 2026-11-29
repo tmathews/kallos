@@ -1,0 +1,9 @@
+id = "5cj1nve6kh3chf5dvj9g8a1w9r"
+kind = "bug"
+title = "[kallosd] A second compositor (a headless test run) takes over the live session: env, kallos-session.target, display inventory"
+description = "2026-11-25: two headless kosmos-ng test runs (WLR_BACKENDS=headless, started from a terminal in the live session without KWM_NO_DAEMON or the rig) connected to the live kallosd. Each session_register replaced the session identity: WAYLAND_DISPLAY=wayland-2 DISPLAY=:1 went to the process env, systemd and D-Bus activation, kallos-session.target was stopped and restarted, and their DISPLAY_INFO push took ownership of the display cache (displayinfo::update sets owner to the pusher). When they exited after ~10 s, client_gone dropped the cache, so hajime's Settings > Displays (and modes) showed nothing, and kallosctl display says 'no displays known'. The live kosmos-ng (pid 27129) is still connected but only re-pushes on an output change, and the systemd env still names the dead wayland-2/:1. The owner check in client_gone protects against a non-pushing client leaving; it doesn't stop a second compositor from becoming the owner. Fix options: accept SESSION register / DISPLAY_INFO only from the compositor kallosd spawned (pid or the connection tied to it), or from any compositor only when none is registered; and/or have kosmos-ng stay off the daemon when headless unless asked. Recovery: systemctl --user set-environment + dbus-update-activation-environment back to wayland-1/:0, then any output change on the real compositor re-pushes the inventory."
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "open"
+created_at = "2026-11-25T18:49:09.979030759Z"
+updated_at = "2026-11-25T18:49:09.979058470Z"

@@ -1,0 +1,35 @@
+id = "xw6rbbng7s0pkb6tmts4m4t8r8"
+kind = "todo"
+title = "[hw] Modular hardware management layer for Kallos (plan)"
+description = """
+Goal: Kallos gets its own hardware/peripheral management layer. A shared core plus one module per device family, usable from a CLI (kallosctl or per-device bins) and later from a hajime panel. This replaces vendor GUIs and their GTK/Qt dependencies on the host.
+
+Current state (2026-11-29):
+- bitdo (/workspace/dev/bitdo): 8BitDo Ultimate 2 config, lighting, firmware. Single bin crate, ~3k lines, its own hidraw code (src/hid.rs: Device open/send/recv/drain/request-with-filter).
+- fwpad (/workspace/dev/fwpad): FW16 RGB macropad. layout.toml is turned into RMK firmware and flashed over PICOBOOT. host crate plus fwpad-layout crate; its own hidraw code (host/src/hid.rs: RawHid open/send/request).
+- Logitech mouse (046D:B023, Bluetooth): nothing manages it. Solaar is being removed (GTK3 dependency, never configured). Its settings use HID++ 2.0 over hidraw.
+
+Shape:
+- Core crate: hidraw discovery by vid/pid/interface via sysfs uevent; send/recv/request with timeout and reply filter; hotplug events; helpers for generating udev rules. Merges the two existing hid.rs files.
+- Device trait: match/identify, info() (firmware, battery), read_config() -> serde/TOML, apply(config, dry_run), plus optional capabilities: firmware (check/verify/update), live input test, backup/restore.
+- One lib crate per device module (bitdo, fwpad, logi). Each existing CLI becomes a thin wrapper, so current commands keep working.
+- Re-apply on connect for settings a device forgets on power-cycle (Logitech DPI/SmartShift, possibly others).
+- hajime: one generic device panel driven by the trait, not per-device UIs.
+
+Phases (separate todos): shared hidraw core -> lib/CLI split of bitdo and fwpad -> logi module -> re-apply on hotplug -> hajime panel.
+
+Open questions:
+- Where the crates live: move bitdo/fwpad into the kallos tree, or keep their repos and depend on them by path/git.
+- fwpad's firmware build (RMK, embedded target, Docker for stock QMK) is heavy. Keep it behind a feature or in the fwpad CLI only, so kallos core and hajime don't pull an embedded toolchain.
+- Hotplug re-apply: kallosd watching udev, vs udev RUN rules calling the CLI. kallosd is already running and session-aware; udev RUN runs as root, outside the session.
+- Permissions: one generated udev rules file (uaccess) for all supported devices, vs one per module (70-bitdo.rules today)."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-11-29T16:46:53.560507561Z"
+updated_at = "2026-11-29T16:47:06.569908197Z"
+
+[[notes]]
+timestamp = "2026-11-29T16:47:06.569907155Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Phase todos: #8qzr shared hidraw core -> #ww88 lib/CLI split (Device trait) -> #ff38 logi (HID++) -> #g78q re-apply on hotplug -> #8bn2 hajime panel."

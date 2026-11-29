@@ -1,0 +1,12 @@
+id = "8qzrn11k415nb6ddr0msezm3r8"
+kind = "todo"
+title = "[hw] Shared hidraw core crate (merge bitdo and fwpad hid.rs)"
+description = """
+Part of #xw6r, phase 1.
+
+bitdo/src/hid.rs (Device: open by sysfs uevent HID_ID, send, recv with timeout, drain, request with an accept filter, hex) and fwpad/host/src/hid.rs (RawHid: open by vid/pid, send, request) do the same job. Merge them into one core crate with bitdo's fuller API, and match on vid/pid plus interface/usage page, since HID++ and the 8BitDo config use specific interfaces. Include hotplug notifications (udev netlink monitor) for the re-apply phase. Switch both tools to it with no change in behaviour."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-11-29T16:47:03.984768040Z"
+updated_at = "2026-11-29T16:47:03.984784270Z"
