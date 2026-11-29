@@ -13,9 +13,14 @@ author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 2
 state = "open"
 created_at = "2026-11-29T17:54:06.419020104Z"
-updated_at = "2026-11-29T17:58:49.731658718Z"
+updated_at = "2026-11-29T19:02:42.672897394Z"
 
 [[notes]]
 timestamp = "2026-11-29T17:58:49.731657576Z"
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 body = "2026-11-29: implemented, uncommitted. kallos-lib window/wayland/cursor.rs: Cursor enum (the v1 shapes), set_cursor(Cursor), shape devices for the pointer and every tablet tool; the wayland-cursor fallback is kept only when the global is missing and sizes from XCURSOR_SIZE. hajime/techne/phylax ported. kosmos: cursor_theme/cursor_size reload live (old images retired through decor's trash, cursor_gen bumped for the plane). Headless rig verified: techne sends set_shape(crosshair); 24 -> 64 px via kallosctl config reload. Untested: the fallback path, the pen path (no tablet in the rig), hardware cursor plane at large sizes (falls back to software when bigger than the plane)."
+
+[[notes]]
+timestamp = "2026-11-29T19:02:42.672896242Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "2026-11-29 later: redesigned to vector-first per the user. kallos::cursors defines our own SVG theme format (~/.local/share/kallos/cursors/<name>/<shape>.svg + 'theme' file: size, hotspots). kosmos renders shapes with resvg at 24 x output scale x ui_scale x cursor_scale %; XCursor kept only as the no-theme fallback. kallosd no longer exports XCURSOR_*. hajime --import-cursors copies SVGs; Appearance has % + theme pills. Verified headless (36 px at 100 %, 72 px at 200 %, fallback ok)."

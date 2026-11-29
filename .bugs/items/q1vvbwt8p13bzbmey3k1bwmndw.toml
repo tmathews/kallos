@@ -1,0 +1,9 @@
+id = "q1vvbwt8p13bzbmey3k1bwmndw"
+kind = "todo"
+title = "[cursor] Animated SVG cursor shapes (wait/progress)"
+description = "kallos::cursors has one SVG per shape, no frames. kosmos's Anim/next_frame machinery already exists for the XCursor fallback. Format idea: <shape>-1.svg..N plus '<shape>.delay = ms' in the theme file. No current theme needs it (oblique's are static)."
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 5
+state = "open"
+created_at = "2026-11-29T19:02:42.677203296Z"
+updated_at = "2026-11-29T19:02:42.677218875Z"
