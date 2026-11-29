@@ -13,7 +13,7 @@ author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 2
 state = "open"
 created_at = "2026-11-29T17:54:06.419020104Z"
-updated_at = "2026-11-29T19:02:42.672897394Z"
+updated_at = "2026-11-29T20:02:17.178070213Z"
 
 [[notes]]
 timestamp = "2026-11-29T17:58:49.731657576Z"
@@ -24,3 +24,8 @@ body = "2026-11-29: implemented, uncommitted. kallos-lib window/wayland/cursor.r
 timestamp = "2026-11-29T19:02:42.672896242Z"
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 body = "2026-11-29 later: redesigned to vector-first per the user. kallos::cursors defines our own SVG theme format (~/.local/share/kallos/cursors/<name>/<shape>.svg + 'theme' file: size, hotspots). kosmos renders shapes with resvg at 24 x output scale x ui_scale x cursor_scale %; XCursor kept only as the no-theme fallback. kallosd no longer exports XCURSOR_*. hajime --import-cursors copies SVGs; Appearance has % + theme pills. Verified headless (36 px at 100 %, 72 px at 200 %, fallback ok)."
+
+[[notes]]
+timestamp = "2026-11-29T20:02:17.178068219Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "2026-11-29: format is now KDE/GNOME's cursors_scalable (de facto shared by Plasma 6.2+ and GNOME 51+); bundled GNOME SVG Adwaita (GPL-2+, kosmos/data/cursors) is the default; XCursor removed from kosmos entirely. oblique themes deleted per the user."

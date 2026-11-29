@@ -4,6 +4,12 @@ title = "[cursor] Animated SVG cursor shapes (wait/progress)"
 description = "kallos::cursors has one SVG per shape, no frames. kosmos's Anim/next_frame machinery already exists for the XCursor fallback. Format idea: <shape>-1.svg..N plus '<shape>.delay = ms' in the theme file. No current theme needs it (oblique's are static)."
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 5
-state = "open"
+state = "closed"
+resolution = "done"
 created_at = "2026-11-29T19:02:42.677203296Z"
-updated_at = "2026-11-29T19:02:42.677218875Z"
+updated_at = "2026-11-29T20:02:17.168607277Z"
+
+[[notes]]
+timestamp = "2026-11-29T20:02:17.164720399Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Done 2026-11-29 with the switch to the KDE/GNOME cursors_scalable format: metadata.json frames + delay (ms); kosmos renders every frame at the exact size and cycles them. Verified headless with the bundled Adwaita 'wait' (59 frames)."
