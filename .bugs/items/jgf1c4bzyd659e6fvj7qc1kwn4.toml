@@ -4,6 +4,12 @@ title = "[cursor] Login screen doesn't use the chosen cursor theme or scale"
 description = "The greeter's kosmos reads /var/lib/phylax/kallos (kallosd sys/greeter.rs mirrors displays, wallpaper, default_mode). Cursor themes live in ~/.local/share/kallos/cursors, which the greeter account can't read, and the mirrored settings carry no cursor_theme/cursor_scale/ui_scale. Mirror the chosen theme dir and those keys; kosmos must then find the theme somewhere under the greeter's XDG dirs (kallos::cursors::dir() is data_home-based)."
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 4
-state = "open"
+state = "closed"
+resolution = "fixed"
 created_at = "2026-11-29T19:02:42.674872364Z"
-updated_at = "2026-11-29T19:02:42.674890066Z"
+updated_at = "2026-11-29T19:23:51.714400264Z"
+
+[[notes]]
+timestamp = "2026-11-29T19:23:51.710957583Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Fixed: kallosd sys/greeter.rs mirrors the chosen theme into /var/lib/phylax/kallos/cursors and writes cursor_theme/cursor_scale/ui_scale; phylax-greeter exports XDG_DATA_HOME=/var/lib/phylax. Unit test + headless greeter-style kosmos verified (72 px oblique-dark). Takes effect after ./dev install (new kallosd + installed greeter script)."
