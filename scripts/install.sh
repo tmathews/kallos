@@ -102,6 +102,17 @@ install -m644 "$root/kallosd/data/portal/kallos.portal" "$portaldir/portals/kall
 install -m644 "$root/kallosd/data/portal/kallos-portals.conf" "$portaldir/kallos-portals.conf"
 ok "share/xdg-desktop-portal/"
 
+# The default cursor theme: GNOME's SVG Adwaita (GPL-2.0-or-later, see its
+# README), read by kosmos from $prefix/share/kallos/cursors (kallos::cursors).
+# Replaced whole so a shape removed upstream does not linger. -P keeps the
+# aliases as the symlinks they are.
+cursordir="$destdir$prefix/share/kallos/cursors"
+install -d "$cursordir"
+rm -rf "$cursordir/Adwaita"
+cp -RP --no-preserve=ownership "$root/kosmos/data/cursors/Adwaita" "$cursordir/Adwaita"
+chmod -R u=rwX,go=rX "$cursordir/Adwaita"
+ok "share/kallos/cursors/Adwaita"
+
 # systemd user unit: the session target kallosd starts once the compositor
 # registers (activating graphical-session.target, so xdg-desktop-portal can
 # run). $prefix/share is on systemd's user-unit search path for both prefixes.
