@@ -1,0 +1,14 @@
+id = "30pss78wkd79q2z441pj7bxvz0"
+kind = "bug"
+title = "[kallos-lib] Held keys don't repeat in phylax and hajime: they wait for the repeat deadline but never emit the repeats"
+description = """
+Holding Backspace in the phylax greeter's username field deleted one character, not a run.
+
+Cause: kallos-lib's Wayland platform tracks repeat (wl_keyboard.repeat_info, RepeatState, kallos-lib/src/window/wayland.rs:1284 next_repeat_deadline, :1370 process_key_repeats), but the synthetic repeat events are only produced when the app's loop calls platform.process_key_repeats(now). phylax (src/app.rs:296) and hajime (src/overlay.rs:380) both feed next_repeat_deadline() into their poll timeout, so they wake on time, then never call process_key_repeats — the repeat is dropped. yggdrasil, library, dromos, techne, torrential and renzoku call it and repeat fine.
+
+Fix: call process_key_repeats in phylax's and hajime's loops. Better, make it impossible to forget: have the platform's dispatch/event drain emit due repeats itself, so any app that waits on next_repeat_deadline gets them (then drop the per-app calls)."""
+author = "Thomas Mathews <thomas.c.mathews@gmail.com>"
+severity = 2
+state = "open"
+created_at = "2026-12-03T16:33:41.803913049Z"
+updated_at = "2026-12-03T16:33:41.804486505Z"
