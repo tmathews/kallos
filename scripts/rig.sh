@@ -10,8 +10,8 @@
 # (kosmos/docs/smithay-port.md), instead of the C kosmos.
 #
 # window    kosmos opens as a window on the live desktop (the wayland backend,
-#           so the nested modifier is Alt). The rig's kallosd still reads
-#           /dev/input directly, so a gamepad drives it whatever has focus.
+#           so the nested modifier is Alt). The rig's kosmos reads the
+#           gamepads too, and acts on them while its window has the keyboard.
 # headless  no window; drive it with the rig's kallosctl and grim -o HEADLESS-1.
 # tty       kosmos on the real displays (DRM), for hardware checks. Start it
 #           from a text login on another VT (Ctrl+Alt+F2): it takes that VT's
@@ -219,6 +219,7 @@ verify() {
 	local KOSMOS; KOSMOS=$(wm_bin "$cfg")
 	local HCC="$root/kosmos/builds/$cfg/apps/hotcorner-client/hotcorner-client"
 	local DC="$root/kosmos/builds/$cfg/apps/displays-client/displays-client"
+	local PC="$root/kosmos/builds/$cfg/apps/pad-client/pad-client"
 	local b
 	for b in "$KD" "$CTL" "$HAJIME" "$PHYLAX"; do
 		[ -x "$b" ] || die "missing $b — run scripts/build.sh $cfg"
@@ -403,6 +404,44 @@ verify() {
 		|| no "the overlay never heard the new ui_scale"
 	cp "$R/settings.keep" "$settings"
 	ctl config reload >/dev/null; sleep 1
+
+	# ---- the gamepad ------------------------------------------------------
+	# No pad: `kallosctl pad` injects, kallosd relays, kosmos routes — to the
+	# window holding the pad (kallos_pad_v1), which pad-client is, and a Home
+	# tap to the overlay, which then holds the pad itself. A headless kosmos
+	# opens no device, so the user's own pad cannot join in.
+	if [ ! -x "$PC" ]; then
+		skp "no pad-client built — gamepad checks skipped"
+	else
+		onrig "$PC" --expect right accept back > "$R/pad.txt" 2>&1 &
+		local pc=$!
+		for _ in $(seq 1 50); do grep -q '^READY' "$R/pad.txt" && break; sleep 0.1; done
+		for b in right accept back; do ctl pad "$b" >/dev/null; sleep 0.2; done
+		if wait "$pc"; then
+			yes "pad actions reach the window holding the pad, pressed and released"
+		else
+			no "pad actions did not reach the window holding the pad"
+			sed 's/^/       /' "$R/pad.txt"
+		fi
+		# The overview takes the pad and, so that a game reading the device
+		# itself goes quiet too, the keyboard; closing it gives both back.
+		onrig "$PC" --overview > "$R/pad-ov.txt" 2>&1 &
+		pc=$!
+		for _ in $(seq 1 50); do grep -q '^READY' "$R/pad-ov.txt" && break; sleep 0.1; done
+		ctl pad home2 >/dev/null; sleep 1
+		ctl pad home2 >/dev/null
+		if wait "$pc"; then
+			yes "the overview takes the pad and the keyboard off the window, and returns both"
+		else
+			no "the overview did not take and return the pad and the keyboard"
+			sed 's/^/       /' "$R/pad-ov.txt"
+		fi
+		ctl pad home >/dev/null; sleep 2
+		grep -q "pad: .* -> layer 'hajime'" "$log" \
+			&& yes "a Home tap opens the overlay, and the overlay holds the pad" \
+			|| no "the overlay never took the pad after a Home tap"
+		ctl overlay hide >/dev/null; sleep 1
+	fi
 
 	# ---- hot corners ------------------------------------------------------
 	# Before the display block, which leaves the two outputs stacked

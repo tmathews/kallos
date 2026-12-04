@@ -15,7 +15,7 @@ author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
 severity = 3
 state = "open"
 created_at = "2026-12-04T17:48:16.539064779Z"
-updated_at = "2026-12-04T18:30:31.027808653Z"
+updated_at = "2026-12-04T19:01:39.908610297Z"
 
 [[notes]]
 timestamp = "2026-12-04T17:58:58.157343408Z"
@@ -31,3 +31,8 @@ body = "2026-12-04, shape agreed in discussion with the user (their idea: a perm
 timestamp = "2026-12-04T18:30:31.027807300Z"
 author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
 body = "2026-12-04, option raised by the user for apps that do not implement the protocol: hide the real pad and give them a virtual one that only works while they are focused. From memory, unverified: this is what Steam Input, InputPlumber and MoltenGamepad do (read the real device, expose a uinput/uhid virtual one; hiding is by SDL ignore-lists in Steam's case, by device permissions in the others). Prefer gating over hotplug: keep one virtual pad connected and stop feeding it (neutral state) while kosmos or one of our UIs holds the pad, rather than connecting/disconnecting on focus — games handle hotplug badly and Steam re-wraps every new device. Costs: we become a proxy (a dedicated thread, latency to be measured, not the compositor loop); rumble, gyro, touchpads, LEDs and device identity (button glyphs) must be proxied or are lost; hiding the real nodes (evdev AND hidraw) needs a privileged udev/permission piece and also hides them from Steam; a uinput pad is visible to every app of the user, so it is per-desktop gating, not per-app, unless games are launched in their own namespace. Would fix the overview leaking into games and the shared Home button. Treat as a later, opt-in mode after the permissive layers."
+
+[[notes]]
+timestamp = "2026-12-04T19:01:39.904855115Z"
+author = "Thomas Mathews <thomas.c.mathews@gmail.com>"
+body = "2026-12-04, steps 1-4 of docs/gamepad-protocol.md built (uncommitted at the time of writing): kosmos reads the pads (core/src/pad.rs Logic with press/release edges, src/pad.rs reader + routing) and serves kallos_pad_v1 (src/pad_v1.rs; XML in kallos-lib/protocols/); kallos-lib Platform::enable_pad / take_pad_events / pad_focus; hajime ported; kallosd's reader, PAD ON/OFF and pad idle relay removed, 'kallosctl pad' is now a relay to kosmos over topic PAD (kept for that). Checked: kosmos apps/pad-client (wire), rig.sh verify (injected actions end to end). NOT checked on a real pad. Left: library port, latency measurement, phylax asking for the pad, greeter ACL, the virtual pad."
