@@ -19,6 +19,10 @@
 #   KWM_SRC=<path>                          # where the compositor tree lives
 #   APPS=1                                  # also install yggdrasil/torrential/renzoku/library/techne/dromos,
 #                                           # and sentinel when its tree is here
+#   ONLY="a b"                              # just these binaries, and only the data
+#                                           # files that belong to them (kallosd's
+#                                           # portal/units/rules, phylax's PAM and
+#                                           # greetd files, kosmos's cursors)
 #   KALLOS_PENDING=<file>                   # append the follow-ups here rather
 #                                           # than printing them (./dev's summary)
 # System prefixes (the default /usr/local) need write access — run under sudo.
@@ -50,13 +54,29 @@ crates=(kallosd kallosctl hajime phylax)
 sentinel=0
 [ "${APPS:-0}" = 1 ] && [ -f "$root/sentinel/Cargo.toml" ] && { crates+=(sentinel); sentinel=1; } || true
 
+# A named subset (./dev install <name>...) replaces the set above outright, and
+# want() is what gates each data file below on the binary it belongs to — so
+# installing just an app touches nothing in /etc.
+if [ -n "${ONLY:-}" ]; then
+	crates=()
+	sentinel=0
+	for c in $ONLY; do
+		case "$c" in
+			kosmos) ;;
+			sentinel) crates+=(sentinel); sentinel=1 ;;
+			*) crates+=("$c") ;;
+		esac
+	done
+fi
+want() { [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]]; }
+
 # Pre-flight: everything must already be built.
 missing=0
-for c in "${crates[@]}"; do
+for c in "${crates[@]+"${crates[@]}"}"; do
 	[ -x "$root/$c/target/$cfg/$c" ] || { err "missing $root/$c/target/$cfg/$c"; missing=1; }
 done
 [ "$sentinel" = 0 ] || [ -x "$root/sentinel/target/$cfg/sentinel-act" ] || { err "missing $root/sentinel/target/$cfg/sentinel-act"; missing=1; }
-[ -x "$kosmos_bin" ] || { err "missing $kosmos_bin (the compositor)"; missing=1; }
+! want kosmos || [ -x "$kosmos_bin" ] || { err "missing $kosmos_bin (the compositor)"; missing=1; }
 [ "$missing" -eq 0 ] || die "build first: scripts/build.sh $cfg"
 
 # What has to happen before a changed file takes effect — a reload, a restart.
@@ -80,50 +100,58 @@ hdr "binaries — $cfg -> ${destdir:+$destdir (staged) }$prefix"
 # which is why all five land in one directory and `kallosd --wm --overlay`
 # needs no paths.
 install -d "$bindir"
-install -m755 "$kosmos_bin" "$bindir/kosmos"
-ok "bin/kosmos"
-# kosmos-ng was the Smithay port's name while the C kosmos was still here
-# (until 2026-11-28); it is kosmos now, and a leftover binary would only be
-# a stale copy for someone to run by mistake.
-if [ -e "$bindir/kosmos-ng" ]; then
-	rm -f "$bindir/kosmos-ng"
-	ok "bin/kosmos-ng removed (it is bin/kosmos now)"
+if want kosmos; then
+	install -m755 "$kosmos_bin" "$bindir/kosmos"
+	ok "bin/kosmos"
+	# kosmos-ng was the Smithay port's name while the C kosmos was still here
+	# (until 2026-11-28); it is kosmos now, and a leftover binary would only be
+	# a stale copy for someone to run by mistake.
+	if [ -e "$bindir/kosmos-ng" ]; then
+		rm -f "$bindir/kosmos-ng"
+		ok "bin/kosmos-ng removed (it is bin/kosmos now)"
+	fi
 fi
-for c in "${crates[@]}"; do
+for c in "${crates[@]+"${crates[@]}"}"; do
 	install -m755 "$root/$c/target/$cfg/$c" "$bindir/$c"
 	ok "bin/$c"
 done
 
-# xdg-desktop-portal integration for kallosd's Settings backend. The
-# `[preferred]` entry in kallos-portals.conf must stay the LIST `kallos;gtk;` —
-# naming us alone strips every GNOME namespace from sandboxed apps.
-install -d "$portaldir/portals"
-install -m644 "$root/kallosd/data/portal/kallos.portal" "$portaldir/portals/kallos.portal"
-install -m644 "$root/kallosd/data/portal/kallos-portals.conf" "$portaldir/kallos-portals.conf"
-ok "share/xdg-desktop-portal/"
+if want kallosd; then
+	# xdg-desktop-portal integration for kallosd's Settings backend. The
+	# `[preferred]` entry in kallos-portals.conf must stay the LIST `kallos;gtk;` —
+	# naming us alone strips every GNOME namespace from sandboxed apps.
+	install -d "$portaldir/portals"
+	install -m644 "$root/kallosd/data/portal/kallos.portal" "$portaldir/portals/kallos.portal"
+	install -m644 "$root/kallosd/data/portal/kallos-portals.conf" "$portaldir/kallos-portals.conf"
+	ok "share/xdg-desktop-portal/"
+fi
 
-# The default cursor theme: GNOME's SVG Adwaita (GPL-2.0-or-later, see its
-# README), read by kosmos from $prefix/share/kallos/cursors (kallos::cursors).
-# Replaced whole so a shape removed upstream does not linger. -P keeps the
-# aliases as the symlinks they are.
-cursordir="$destdir$prefix/share/kallos/cursors"
-install -d "$cursordir"
-rm -rf "$cursordir/Adwaita"
-cp -RP --no-preserve=ownership "$root/kosmos/data/cursors/Adwaita" "$cursordir/Adwaita"
-chmod -R u=rwX,go=rX "$cursordir/Adwaita"
-ok "share/kallos/cursors/Adwaita"
+if want kosmos; then
+	# The default cursor theme: GNOME's SVG Adwaita (GPL-2.0-or-later, see its
+	# README), read by kosmos from $prefix/share/kallos/cursors (kallos::cursors).
+	# Replaced whole so a shape removed upstream does not linger. -P keeps the
+	# aliases as the symlinks they are.
+	cursordir="$destdir$prefix/share/kallos/cursors"
+	install -d "$cursordir"
+	rm -rf "$cursordir/Adwaita"
+	cp -RP --no-preserve=ownership "$root/kosmos/data/cursors/Adwaita" "$cursordir/Adwaita"
+	chmod -R u=rwX,go=rX "$cursordir/Adwaita"
+	ok "share/kallos/cursors/Adwaita"
+fi
 
-# systemd user unit: the session target kallosd starts once the compositor
-# registers (activating graphical-session.target, so xdg-desktop-portal can
-# run). $prefix/share is on systemd's user-unit search path for both prefixes.
-# A running user manager needs `systemctl --user daemon-reload` to see a freshly
-# installed unit; a fresh login picks it up automatically.
-install -d "$systemduserdir"
-target_src="$root/kallosd/data/systemd/kallos-session.target"
-[ -n "$destdir" ] || ! differs "$target_src" "$systemduserdir/kallos-session.target" ||
-	later "the user manager has not seen the new kallos-session.target" "systemctl --user daemon-reload"
-install -m644 "$target_src" "$systemduserdir/kallos-session.target"
-ok "share/systemd/user/kallos-session.target"
+if want kallosd; then
+	# systemd user unit: the session target kallosd starts once the compositor
+	# registers (activating graphical-session.target, so xdg-desktop-portal can
+	# run). $prefix/share is on systemd's user-unit search path for both prefixes.
+	# A running user manager needs `systemctl --user daemon-reload` to see a freshly
+	# installed unit; a fresh login picks it up automatically.
+	install -d "$systemduserdir"
+	target_src="$root/kallosd/data/systemd/kallos-session.target"
+	[ -n "$destdir" ] || ! differs "$target_src" "$systemduserdir/kallos-session.target" ||
+		later "the user manager has not seen the new kallos-session.target" "systemctl --user daemon-reload"
+	install -m644 "$target_src" "$systemduserdir/kallos-session.target"
+	ok "share/systemd/user/kallos-session.target"
+fi
 
 # sentinel's user unit, pointing at the binary just installed. Not enabled:
 # the follow-up says how, once settings exist.
@@ -169,101 +197,107 @@ if [ "$sentinel" = 1 ]; then
 	fi
 fi
 
-# PAM service for `phylax --lock`. Under /etc, never $prefix: PAM reads only
-# /etc/pam.d, so a user-prefix install cannot place it and says so — the
-# locker then fails every password until it is installed by hand.
-pamdir="$destdir/etc/pam.d"
-if [ -d "$pamdir" ] && [ -w "$pamdir" ] || [ -n "$destdir" ]; then
-	install -d "$pamdir"
-	install -m644 "$root/phylax/data/pam/phylax" "$pamdir/phylax"
-	ok "/etc/pam.d/phylax"
-	# greetd's greeter-session service, which Arch's package does not ship.
-	install -m644 "$root/phylax/data/pam/greetd-greeter" "$pamdir/greetd-greeter"
-	ok "/etc/pam.d/greetd-greeter"
-else
-	warn "/etc/pam.d/phylax not installed (no write access) — phylax --lock needs it"
-	note "sudo install -m644 $root/phylax/data/pam/phylax /etc/pam.d/phylax"
-fi
-
-# The login screen under greetd: the greeter session script beside the
-# binaries (greetd's PATH finds it), and a config.toml only if greetd has
-# none yet — once it exists it is the admin's. Nothing is enabled here:
-# `systemctl enable greetd` takes the VT from getty and needs a re-login,
-# which is scripts/session.sh's business, never an installer's. That script
-# asks about both — the config and the enable — right after this one runs.
-install -m755 "$root/phylax/data/greetd/phylax-greeter" "$bindir/phylax-greeter"
-ok "bin/phylax-greeter"
-# greetd's unit: a restart budget that outlasts a slow GPU probe, and no
-# ordering guess. It assumes the machine's KMS driver is in the initramfs —
-# see the drop-in's comment, which is the other half of that change.
-# A systemd drop-in, so it goes in only where systemd is running — on a runit
-# or OpenRC machine it is an inert file in a directory nothing reads. A staged
-# install (DESTDIR) always gets it: the machine being packaged FOR is not this
-# one, and leaving it out would ship an incomplete package.
-greetd_dropin="$destdir/etc/systemd/system/greetd.service.d"
-if [ -n "$destdir" ] || { have_systemd && [ -w /etc/systemd/system ]; }; then
-	install -d "$greetd_dropin"
-	src="$root/phylax/data/systemd/greetd-kallos.conf"
-	[ -n "$destdir" ] || ! differs "$src" "$greetd_dropin/kallos.conf" ||
-		later "systemd has not seen the new greetd drop-in" "sudo systemctl daemon-reload"
-	install -m644 "$src" "$greetd_dropin/kallos.conf"
-	ok "/etc/systemd/system/greetd.service.d/kallos.conf"
-elif ! have_systemd; then
-	skip "greetd systemd drop-in — this machine runs $(init_system)"
-	note "it only sets greetd's restart budget and its ordering after seatd"
-fi
-# udev: let the seat's user safely remove an external GPU (Settings > Displays >
-# Disconnect writes the card's sysfs `remove`). See the rule's comment. udev
-# reads /etc/udev/rules.d whichever init runs it, so there's no systemd test.
-udevdir="$destdir/etc/udev/rules.d"
-if [ -n "$destdir" ] || [ -w /etc/udev/rules.d ]; then
-	install -d "$udevdir"
-	src="$root/kallosd/data/udev/70-kallos-egpu.rules"
-	[ -n "$destdir" ] || ! differs "$src" "$udevdir/70-kallos-egpu.rules" ||
-		later "udev has not read the eGPU rule (applies to a card plugged in after)" "sudo udevadm control --reload"
-	install -m644 "$src" "$udevdir/70-kallos-egpu.rules"
-	ok "/etc/udev/rules.d/70-kallos-egpu.rules"
-else
-	warn "/etc/udev/rules.d/70-kallos-egpu.rules not installed (no write access) — eGPU Disconnect can't remove the card"
-	note "sudo install -m644 $root/kallosd/data/udev/70-kallos-egpu.rules /etc/udev/rules.d/"
-fi
-# logind: end the session's processes with the session, so a compositor crash
-# does not leave survivors holding the logind session open and the next login
-# inheriting the dead session's user manager. See the drop-in's comment; the
-# other half of that fix is kallosd's session activation.
-# Same rule as the greetd drop-in above: it configures logind, so it goes in
-# where logind is what is running. A staged install always gets it.
-logind_dropin="$destdir/etc/systemd/logind.conf.d"
-if [ -n "$destdir" ] || { have_systemd && [ -w /etc/systemd ]; }; then
-	install -d "$logind_dropin"
-	src="$root/kallosd/data/systemd/logind-kallos.conf"
-	[ -n "$destdir" ] || ! differs "$src" "$logind_dropin/kallos.conf" ||
-		later "logind has not read the new drop-in" "sudo systemctl restart systemd-logind"
-	install -m644 "$src" "$logind_dropin/kallos.conf"
-	ok "/etc/systemd/logind.conf.d/kallos.conf"
-elif ! have_systemd; then
-	skip "logind drop-in — this machine runs $(init_system)"
-	note "it ends the session's processes with the session; find your init's equivalent"
-else
-	warn "/etc/systemd/logind.conf.d/kallos.conf not installed (no write access)"
-	note "sudo install -Dm644 $root/kallosd/data/systemd/logind-kallos.conf /etc/systemd/logind.conf.d/kallos.conf"
-fi
-greetd_conf="$destdir/etc/greetd/config.toml"
-if [ -e "$greetd_conf" ]; then
-	# Arch's greetd package ships one (agreety, the text greeter), so on a
-	# fresh install this is the line you will see. Overwriting it is a
-	# question, not an install step — scripts/session.sh is where it gets
-	# asked, and it backs the existing file up before answering yes.
-	skip "/etc/greetd/config.toml exists — left alone (it is the admin's file)"
-	if ! cmp -s "$root/phylax/data/greetd/config.toml" "$greetd_conf"; then
-		note "it is not phylax's; './dev install' offers to replace it"
+if want phylax; then
+	# PAM service for `phylax --lock`. Under /etc, never $prefix: PAM reads only
+	# /etc/pam.d, so a user-prefix install cannot place it and says so — the
+	# locker then fails every password until it is installed by hand.
+	pamdir="$destdir/etc/pam.d"
+	if [ -d "$pamdir" ] && [ -w "$pamdir" ] || [ -n "$destdir" ]; then
+		install -d "$pamdir"
+		install -m644 "$root/phylax/data/pam/phylax" "$pamdir/phylax"
+		ok "/etc/pam.d/phylax"
+		# greetd's greeter-session service, which Arch's package does not ship.
+		install -m644 "$root/phylax/data/pam/greetd-greeter" "$pamdir/greetd-greeter"
+		ok "/etc/pam.d/greetd-greeter"
+	else
+		warn "/etc/pam.d/phylax not installed (no write access) — phylax --lock needs it"
+		note "sudo install -m644 $root/phylax/data/pam/phylax /etc/pam.d/phylax"
 	fi
-elif [ -d "$destdir/etc/greetd" ] && [ -w "$destdir/etc/greetd" ] || [ -n "$destdir" ]; then
-	install -d "$destdir/etc/greetd"
-	install -m644 "$root/phylax/data/greetd/config.toml" "$greetd_conf"
-	ok "/etc/greetd/config.toml"
-else
-	warn "/etc/greetd/config.toml not installed (greetd absent, or no write access)"
+
+	# The login screen under greetd: the greeter session script beside the
+	# binaries (greetd's PATH finds it), and a config.toml only if greetd has
+	# none yet — once it exists it is the admin's. Nothing is enabled here:
+	# `systemctl enable greetd` takes the VT from getty and needs a re-login,
+	# which is scripts/session.sh's business, never an installer's. That script
+	# asks about both — the config and the enable — right after this one runs.
+	install -m755 "$root/phylax/data/greetd/phylax-greeter" "$bindir/phylax-greeter"
+	ok "bin/phylax-greeter"
+	# greetd's unit: a restart budget that outlasts a slow GPU probe, and no
+	# ordering guess. It assumes the machine's KMS driver is in the initramfs —
+	# see the drop-in's comment, which is the other half of that change.
+	# A systemd drop-in, so it goes in only where systemd is running — on a runit
+	# or OpenRC machine it is an inert file in a directory nothing reads. A staged
+	# install (DESTDIR) always gets it: the machine being packaged FOR is not this
+	# one, and leaving it out would ship an incomplete package.
+	greetd_dropin="$destdir/etc/systemd/system/greetd.service.d"
+	if [ -n "$destdir" ] || { have_systemd && [ -w /etc/systemd/system ]; }; then
+		install -d "$greetd_dropin"
+		src="$root/phylax/data/systemd/greetd-kallos.conf"
+		[ -n "$destdir" ] || ! differs "$src" "$greetd_dropin/kallos.conf" ||
+			later "systemd has not seen the new greetd drop-in" "sudo systemctl daemon-reload"
+		install -m644 "$src" "$greetd_dropin/kallos.conf"
+		ok "/etc/systemd/system/greetd.service.d/kallos.conf"
+	elif ! have_systemd; then
+		skip "greetd systemd drop-in — this machine runs $(init_system)"
+		note "it only sets greetd's restart budget and its ordering after seatd"
+	fi
+fi
+if want kallosd; then
+	# udev: let the seat's user safely remove an external GPU (Settings > Displays >
+	# Disconnect writes the card's sysfs `remove`). See the rule's comment. udev
+	# reads /etc/udev/rules.d whichever init runs it, so there's no systemd test.
+	udevdir="$destdir/etc/udev/rules.d"
+	if [ -n "$destdir" ] || [ -w /etc/udev/rules.d ]; then
+		install -d "$udevdir"
+		src="$root/kallosd/data/udev/70-kallos-egpu.rules"
+		[ -n "$destdir" ] || ! differs "$src" "$udevdir/70-kallos-egpu.rules" ||
+			later "udev has not read the eGPU rule (applies to a card plugged in after)" "sudo udevadm control --reload"
+		install -m644 "$src" "$udevdir/70-kallos-egpu.rules"
+		ok "/etc/udev/rules.d/70-kallos-egpu.rules"
+	else
+		warn "/etc/udev/rules.d/70-kallos-egpu.rules not installed (no write access) — eGPU Disconnect can't remove the card"
+		note "sudo install -m644 $root/kallosd/data/udev/70-kallos-egpu.rules /etc/udev/rules.d/"
+	fi
+	# logind: end the session's processes with the session, so a compositor crash
+	# does not leave survivors holding the logind session open and the next login
+	# inheriting the dead session's user manager. See the drop-in's comment; the
+	# other half of that fix is kallosd's session activation.
+	# Same rule as the greetd drop-in above: it configures logind, so it goes in
+	# where logind is what is running. A staged install always gets it.
+	logind_dropin="$destdir/etc/systemd/logind.conf.d"
+	if [ -n "$destdir" ] || { have_systemd && [ -w /etc/systemd ]; }; then
+		install -d "$logind_dropin"
+		src="$root/kallosd/data/systemd/logind-kallos.conf"
+		[ -n "$destdir" ] || ! differs "$src" "$logind_dropin/kallos.conf" ||
+			later "logind has not read the new drop-in" "sudo systemctl restart systemd-logind"
+		install -m644 "$src" "$logind_dropin/kallos.conf"
+		ok "/etc/systemd/logind.conf.d/kallos.conf"
+	elif ! have_systemd; then
+		skip "logind drop-in — this machine runs $(init_system)"
+		note "it ends the session's processes with the session; find your init's equivalent"
+	else
+		warn "/etc/systemd/logind.conf.d/kallos.conf not installed (no write access)"
+		note "sudo install -Dm644 $root/kallosd/data/systemd/logind-kallos.conf /etc/systemd/logind.conf.d/kallos.conf"
+	fi
+fi
+if want phylax; then
+	greetd_conf="$destdir/etc/greetd/config.toml"
+	if [ -e "$greetd_conf" ]; then
+		# Arch's greetd package ships one (agreety, the text greeter), so on a
+		# fresh install this is the line you will see. Overwriting it is a
+		# question, not an install step — scripts/session.sh is where it gets
+		# asked, and it backs the existing file up before answering yes.
+		skip "/etc/greetd/config.toml exists — left alone (it is the admin's file)"
+		if ! cmp -s "$root/phylax/data/greetd/config.toml" "$greetd_conf"; then
+			note "it is not phylax's; './dev install' offers to replace it"
+		fi
+	elif [ -d "$destdir/etc/greetd" ] && [ -w "$destdir/etc/greetd" ] || [ -n "$destdir" ]; then
+		install -d "$destdir/etc/greetd"
+		install -m644 "$root/phylax/data/greetd/config.toml" "$greetd_conf"
+		ok "/etc/greetd/config.toml"
+	else
+		warn "/etc/greetd/config.toml not installed (greetd absent, or no write access)"
+	fi
 fi
 
 if [ "${#pending[@]}" -gt 0 ]; then

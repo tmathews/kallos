@@ -4,6 +4,8 @@
 #
 #   ./dev install   make this machine match the tree — check everything, offer
 #                   to fix whatever is wrong or missing, build, install
+#                   (name one or more programs after it to build and install
+#                   just those: ./dev install hajime library)
 #   ./dev pull      bring every submodule to its latest main, and this repo too
 #   ./dev push      publish all the work and record it here, in one commit
 #   ./dev status    where everything is, and which of the above to run
@@ -65,7 +67,8 @@ usage() {
 	cat <<'EOF'
 
 Commands
-  install       [default] the whole machine, in this order, each one checked
+  install [<program>...]
+                [default] the whole machine, in this order, each one checked
                 and then offered:
                   submodules   moved to the commits this repo records
                   packages     pacman's list, then muon from source (test clients)
@@ -74,6 +77,15 @@ Commands
                   network      networkd/resolved/iwd, DHCP, the resolver
                   login screen greetd + phylax, and the GPU in the initramfs
                   boot         kernel flags and the loader timeout
+                When the copy into $PREFIX needs root, sudo asks for your
+                password once, up front, and is kept warm for the whole run —
+                not twenty minutes into the build.
+                Naming programs builds and copies just those, plus only the
+                data files that belong to them, and skips every other step:
+                  ./dev install hajime          one program
+                  ./dev install library techne  several; apps need no --apps
+                Any of: kosmos kallosd kallosctl hajime phylax yggdrasil
+                torrential renzoku library techne dromos sentinel
   pull          every submodule to its own origin/main, and this repo to its
                 own. Rebases your unpushed commits onto the new tips and says
                 so; stops with an explanation if a rebase conflicts
@@ -142,6 +154,11 @@ EOF
 	die "scripts/install.sh expects binaries under each crate's own target/."
 }
 
+# Every program ./dev can build and install by name — the suite, then the apps.
+SUITE=(kosmos kallosd kallosctl hajime phylax)
+APPLIST=(yggdrasil torrential renzoku library techne dromos sentinel)
+is_program() { [[ " ${SUITE[*]} ${APPLIST[*]} " == *" $1 "* ]]; }
+
 # ---- args -----------------------------------------------------------------
 sub=""
 args=()
@@ -163,7 +180,22 @@ while [ $# -gt 0 ]; do
 	shift
 done
 sub="${sub:-install}"
-export APPS DRY PREFIX
+
+# `./dev install <program>...` — the names become ONLY, which build.sh and
+# install.sh both read. Checked here so a typo fails before anything builds.
+ONLY=""
+if [ "$sub" = install ] && [ "${#args[@]}" -gt 0 ]; then
+	for a in "${args[@]}"; do
+		is_program "$a" || {
+			err "not a program: $a"
+			die "any of: ${SUITE[*]} ${APPLIST[*]}"
+		}
+		[[ " $ONLY " == *" $a "* ]] || ONLY="${ONLY:+$ONLY }$a"
+	done
+	[ "$APPS" = 0 ] || die "--apps and named programs together: the names already say what to install"
+	[ "${#LOGS[@]}" -eq 0 ] || die "--log is part of the full install; run ./dev install --log=… on its own"
+fi
+export APPS DRY PREFIX ONLY
 
 # ---- the install phases ---------------------------------------------------
 #
@@ -230,7 +262,7 @@ phase_build() {
 	# The config is passed EXPLICITLY to both halves and always will be:
 	# scripts/build.sh defaults to debug and scripts/install.sh defaults to
 	# release, so the bare pair builds one thing and installs another.
-	APPS="$APPS" "$root/scripts/build.sh" "$CFG"
+	APPS="$APPS" ONLY="$ONLY" "$root/scripts/build.sh" "$CFG"
 }
 
 # The copy into $PREFIX. Unconditional in a real run — updating the binaries is
@@ -238,9 +270,8 @@ phase_build() {
 phase_binaries() {
 	if [ "$DRY" = 1 ]; then
 		hdr "binaries — $CFG -> $PREFIX"
-		local c built inst bins=(kosmos kallosd kallosctl hajime phylax)
-		[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne dromos)
-		for c in "${bins[@]}"; do
+		local c built inst
+		for c in $(programs); do
 			# kosmos comes out of its cargo workspace, the other four out of
 			# their own crate target dirs — the same split scripts/install.sh
 			# makes.
@@ -264,9 +295,9 @@ phase_binaries() {
 	# Its follow-ups (a daemon-reload, a logind restart) come back through
 	# KALLOS_PENDING for the summary, rather than mid-copy.
 	if [ -w "$PREFIX" ] || [ -n "${DESTDIR:-}" ]; then
-		APPS="$APPS" PREFIX="$PREFIX" KALLOS_PENDING="$pending" "$root/scripts/install.sh" "$CFG"
+		APPS="$APPS" ONLY="$ONLY" PREFIX="$PREFIX" KALLOS_PENDING="$pending" "$root/scripts/install.sh" "$CFG"
 	else
-		sudo APPS="$APPS" PREFIX="$PREFIX" KALLOS_PENDING="$pending" "$root/scripts/install.sh" "$CFG"
+		sudo APPS="$APPS" ONLY="$ONLY" PREFIX="$PREFIX" KALLOS_PENDING="$pending" "$root/scripts/install.sh" "$CFG"
 	fi
 }
 
@@ -327,6 +358,51 @@ phase_preflight() {
 	return 0
 }
 
+# The binaries this run builds and installs: the named ones, or the suite plus
+# (with --apps) the apps — sentinel only when its tree is checked out, as
+# build.sh and install.sh decide it.
+programs() {
+	if [ -n "$ONLY" ]; then
+		echo "$ONLY"
+		return
+	fi
+	echo "${SUITE[*]}"
+	if [ "$APPS" = 1 ]; then
+		local a
+		for a in "${APPLIST[@]}"; do
+			[ "$a" != sentinel ] || [ -f "$root/sentinel/Cargo.toml" ] && echo "$a"
+		done
+	fi
+	return 0
+}
+
+# sudo, asked for at the START when this run is going to need it, then kept
+# warm in the background until the run ends — so the password is typed while
+# you are still looking at the terminal, not after the build has made you walk
+# away and the copy into $PREFIX is sitting at a prompt. Only the timestamp is
+# refreshed: nothing runs as root that would not have anyway, and the build
+# itself is still unprivileged (the guard at the top).
+#
+# The copy into a system prefix is what makes a run need root for certain; the
+# package, login-screen and boot steps only sometimes do, and the warm
+# timestamp covers them for free. No terminal, nobody to ask: left to the
+# individual sudo calls, as before.
+sudo_keeper=""
+sudo_up_front() {
+	[ "$DRY" = 0 ] && [ -t 0 ] || return 0
+	[ -z "${DESTDIR:-}" ] && [ ! -w "$PREFIX" ] || return 0
+	if ! sudo -n true 2>/dev/null; then
+		act "sudo now, so the run does not stop to ask later (copying into $PREFIX needs it)"
+		sudo -v || die "no sudo — the copy into $PREFIX needs it (or use --prefix=\$HOME/.local)"
+	fi
+	# -n: never prompt from the background. If the timestamp is gone anyway
+	# (revoked, or a policy shorter than the interval), the loop ends and the
+	# next foreground sudo asks as it always did.
+	( while kill -0 "$$" 2>/dev/null && sudo -n -v 2>/dev/null; do sleep 50; done ) \
+		</dev/null >/dev/null 2>&1 &
+	sudo_keeper=$!
+}
+
 # The follow-ups scripts/install.sh hands back: "<what>\t<command>" per line.
 # In a private directory, not a bare /tmp file: install.sh may be root by then,
 # and fs.protected_regular stops root opening another user's file in a sticky
@@ -338,9 +414,8 @@ pending=""
 # was up during the install keeps the old build until it is restarted — and
 # testing the new code on it is a confusing way to find that out.
 stale_running() {
-	local c p bins=(kosmos kallosd hajime phylax)
-	[ "$APPS" = 1 ] && bins+=(yggdrasil torrential renzoku library techne dromos)
-	for c in "${bins[@]}"; do
+	local c p
+	for c in $(programs); do
 		for p in $(pgrep -x -u "$(id -u)" "$c" || true); do
 			if [ "$(readlink "/proc/$p/exe" 2>/dev/null)" = "$PREFIX/bin/$c (deleted)" ]; then
 				echo "$c"
@@ -408,7 +483,17 @@ phase_log() {
 cmd_install() {
 	pending_dir=$(mktemp -d)
 	pending="$pending_dir/pending"
-	trap 'rm -rf "$pending_dir"' EXIT
+	trap 'rm -rf "$pending_dir"; [ -z "$sudo_keeper" ] || kill "$sudo_keeper" 2>/dev/null || true' EXIT
+	sudo_up_front
+	# Named programs: build them, copy them, and nothing else. The machine
+	# steps are whole-machine questions with nothing to do with one binary,
+	# and the submodules stay where you have them — you are iterating on them.
+	if [ -n "$ONLY" ]; then
+		phase_build
+		phase_binaries
+		summary
+		return
+	fi
 	# The tree first, then the machine. Inside each half the order is forced:
 	# the submodules have to exist before deps.sh can bootstrap muon out of
 	# kosmos/, the binaries have to be on PATH before the login screen can name
@@ -425,7 +510,10 @@ cmd_install() {
 	step network    phase_net
 	step "login screen" phase_session
 	step boot       phase_boot
+	summary
+}
 
+summary() {
 	hdr "done"
 	if [ "$DRY" = 1 ]; then
 		note "checked only — nothing was changed. Drop -n to act on the above."
@@ -441,8 +529,12 @@ cmd_install() {
 	if [ -z "${DESTDIR:-}" ]; then
 		stale=$(stale_running | paste -sd' ')
 		if [ -n "$stale" ]; then
-			pend "your session is still running the previous ${stale// /, }"
-			note "log out and back in to pick up the new build"
+			pend "still running the previous ${stale// /, }"
+			if [[ " $stale " =~ \ (kosmos|kallosd|hajime|phylax)\  ]]; then
+				note "log out and back in to pick up the new build"
+			else
+				note "restart it to pick up the new build"
+			fi
 		fi
 	fi
 	if [ "${#undone[@]}" -gt 0 ]; then
@@ -463,6 +555,8 @@ case "$sub" in
 	switch)  "$root/scripts/repo.sh" switch "${args[@]+"${args[@]}"}" ;;
 	land)    "$root/scripts/repo.sh" land ;;
 	help)    usage ;;
+	# `./dev hajime` reads naturally and is not how it is written: say how.
+	*) is_program "$sub" && { err "unknown command: $sub — did you mean ./dev install $sub?"; exit 2; } ;;&
 	# The commands that folded into `install`. Worth naming rather than falling
 	# through to "unknown": they were real last week, and somebody typing one
 	# wants the one sentence that says where it went, not a usage dump.

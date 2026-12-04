@@ -24,6 +24,9 @@
 #   APPS=1           also build yggdrasil, torrential, renzoku, library, techne and
 #                    dromos, and
 #                    sentinel when its tree is here
+#   ONLY="a b"       build just these (any of the binaries above, kosmos and
+#                    the apps included) instead of the set APPS picks —
+#                    ./dev install <name>... is what sets it
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
@@ -58,14 +61,30 @@ if [ "${APPS:-0}" = 1 ]; then
 	fi
 fi
 
-hdr "build — $CFG${APPS:+, with apps}"
+# A named subset replaces the set above outright. kosmos is not a crate here —
+# it is its own workspace below — so naming it is what turns that half on.
+if [ -n "${ONLY:-}" ]; then
+	crates=()
+	sentinel_absent=0
+	want_kosmos=0
+	for c in $ONLY; do
+		[ "$c" = kosmos ] && want_kosmos=1 || crates+=("$c")
+	done
+	[ "$want_kosmos" = 1 ] || KWM=0
+fi
+
+if [ -n "${ONLY:-}" ]; then
+	hdr "build — $CFG: $ONLY"
+else
+	hdr "build — $CFG$([ "${APPS:-0}" = 1 ] && echo ', with apps')"
+fi
 
 [ "${sentinel_absent:-0}" = 1 ] && skip "sentinel (not checked out: git submodule update --init sentinel)"
 
 # ---- kosmos (its own workspace, plus the test clients) ----------------------
 KWM_SRC="${KWM_SRC:-$root/kosmos}"
 if [ "${KWM:-1}" = 0 ]; then
-	skip "kosmos (KWM=0)"
+	skip "kosmos ($([ -n "${ONLY:-}" ] && echo "not named" || echo KWM=0))"
 elif [ ! -x "$KWM_SRC/scripts/build.sh" ]; then
 	die "no compositor tree at $KWM_SRC — set KWM_SRC=<path>, or KWM=0 to skip"
 else
@@ -76,7 +95,7 @@ fi
 # ---- the Rust suite -------------------------------------------------------
 # cargo's profile directory names happen to match our config names.
 command -v cargo >/dev/null || die "cargo not found"
-for c in "${crates[@]}"; do
+for c in "${crates[@]+"${crates[@]}"}"; do
 	[ -f "$root/$c/Cargo.toml" ] || die "missing $root/$c/Cargo.toml"
 	act "building $c ($CFG)"
 	( cd "$root/$c" && cargo build $([ "$CFG" = release ] && echo --release) )
@@ -84,4 +103,4 @@ done
 
 sec "built"
 [ "${KWM:-1}" = 0 ] || ok "$KWM_SRC/target/$CFG/kosmos"
-for c in "${crates[@]}"; do ok "$root/$c/target/$CFG/$c"; done
+for c in "${crates[@]+"${crates[@]}"}"; do ok "$root/$c/target/$CFG/$c"; done
