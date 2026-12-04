@@ -11,4 +11,9 @@ author = "Thomas Mathews <thomas.c.mathews@gmail.com>"
 severity = 2
 state = "open"
 created_at = "2026-12-03T16:33:41.803913049Z"
-updated_at = "2026-12-03T16:33:41.804486505Z"
+updated_at = "2026-12-04T12:01:07.674655739Z"
+
+[[notes]]
+timestamp = "2026-12-04T12:01:07.674654116Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Platform fix in: kallos-lib 7c2d9af. key_events is private; take_key_events() emits the repeats due by now and drains, process_key_repeats is gone. All 8 consumers ported (phylax 4eb9e8a, hajime c748e4b, yggdrasil, library, dromos, renzoku, techne, torrential); all cargo check clean, kallos-lib tests pass. Not yet confirmed by holding a key live — close after Backspace-hold in the greeter and the overlay repeats."
