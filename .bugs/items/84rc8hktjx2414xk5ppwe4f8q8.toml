@@ -1,0 +1,18 @@
+id = "84rc8hktjx2414xk5ppwe4f8q8"
+kind = "todo"
+title = "[gamepad] Route pad navigation to the focused surface through a Wayland protocol"
+description = """
+Today kallosd reads the pads (/dev/input) and broadcasts navigation actions over the daemon socket (topic PAD) to every subscriber; each one guesses whether its own UI is showing (hajime while shown, kosmos while the overview is open), and kosmos has to tell kallosd when it holds the pad modally (domain PAD ON/OFF) so a Home tap closes its overview instead of opening the overlay. That is focus routing rebuilt by hand, and an ordinary app (library's TV UI, yggdrasil) gets no pad navigation unless it opens a daemon connection and guesses too.
+
+Direction (2026-12-04, user wants it eventually; expected to get complex):
+- kallosd keeps reading the devices and turning buttons into actions (it has the /dev/input access and the Home/double-Home/chord logic). Apps do not read /dev/input for navigation.
+- kosmos receives the actions from kallosd (as now) and delivers them over a protocol of our own (kallos-lib/protocols/, like kallos-appearance-v1) to the surface that has keyboard focus, with enter/leave so a client knows when it holds the pad — the wl_keyboard model. kosmos keeps the actions it consumes itself (overview, pocket strip, the Home-held window chords).
+- kallos-lib exposes them on Platform next to keyboard input, so every app gets pad navigation with correct focus and no daemon connection.
+- This removes the 'every subscriber gets every action' broadcast, hajime's and kosmos's PAD subscriptions as they are, and the PAD ON/OFF modal handshake (kosmos knows what is focused).
+- Out of scope: games and anything using SDL/Steam Input read evdev themselves and always will; this is for UI navigation only. dromos and techne touch /dev/input on their own today (not checked why) — look before assuming they move.
+- Open questions: what the overlay's exclusive layer surface means for pad focus (it should simply be the focused surface); whether raw sticks/triggers are ever exposed or only actions; how the lock screen gets the pad."""
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-12-04T17:48:16.539064779Z"
+updated_at = "2026-12-04T17:48:16.539083283Z"

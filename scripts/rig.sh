@@ -387,6 +387,23 @@ verify() {
 		&& yes "config reload did not re-run the startup commands" \
 		|| no "config reload re-ran the startup commands"
 
+	# ---- the UI scale -----------------------------------------------------
+	# kosmos owns ui_scale and tells every surface (kallos_appearance_v1): a
+	# changed setting reaches the resident overlay on a reload, with nobody
+	# reading the file but the compositor. Shown, because a hidden overlay
+	# has no frame to apply it on. Put back after: the cursor is sized by it.
+	local settings="$R/home/.config/kallos/settings"
+	cp "$settings" "$R/settings.keep"
+	printf 'ui_scale = 1.75\n' >> "$settings"
+	ctl config reload >/dev/null
+	ctl overlay show >/dev/null; sleep 2
+	ctl overlay hide >/dev/null; sleep 1
+	grep -q 'ui scale 1.75 ' "$log" \
+		&& yes "a ui_scale change reached the overlay through the compositor" \
+		|| no "the overlay never heard the new ui_scale"
+	cp "$R/settings.keep" "$settings"
+	ctl config reload >/dev/null; sleep 1
+
 	# ---- hot corners ------------------------------------------------------
 	# Before the display block, which leaves the two outputs stacked
 	# vertically — these checks are about the seam between a LEFT and a
@@ -491,15 +508,22 @@ verify() {
 		skp "no phylax-type built (cargo build --features devtools) — lock checks skipped"
 	else
 		ctl power lock >/dev/null; sleep 3
-		grep -qF '[kallosd] session locked' "$log" \
+		grep -qF 'compositor reports the session locked' "$log" \
 			&& yes "power lock locked the session (compositor relay seen)" \
 			|| no "no session-locked relay after power lock"
+		# The accent takes the same road as ui_scale, from the daemon this
+		# time: kallosd pushes it to kosmos, kosmos tells the locker's
+		# surface. The locker holds no APPEARANCE subscription of its own.
+		ctl appearance accent '#12AB34' >/dev/null; sleep 1
+		grep -q 'accent #12AB34' "$log" \
+			&& yes "an accent change reached the locker through the compositor" \
+			|| no "the locker never heard the new accent"
 		onrig "$PTYPE" 'wrong\n' >/dev/null; sleep 2
-		ralive phylax && ! grep -qF '[kallosd] session unlocked' "$log" \
+		ralive phylax && ! grep -qF 'compositor reports the session unlocked' "$log" \
 			&& yes "a wrong password left it locked" \
 			|| no "a wrong password unlocked, or the locker died"
 		onrig "$PTYPE" 'ok\n' >/dev/null; sleep 2
-		grep -qF '[kallosd] session unlocked' "$log" && ! ralive phylax \
+		grep -qF 'compositor reports the session unlocked' "$log" && ! ralive phylax \
 			&& yes "the right password unlocked and the locker exited" \
 			|| no "the right password did not unlock"
 		# A locker that dies with the lock held is respawned.
