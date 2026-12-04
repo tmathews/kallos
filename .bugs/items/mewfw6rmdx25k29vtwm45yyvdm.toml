@@ -1,0 +1,16 @@
+id = "mewfw6rmdx25k29vtwm45yyvdm"
+kind = "bug"
+title = "[kallos-lib] Gfx::new_on stops searching at the first discrete GPU, so the requested DRM device can be missed"
+description = """
+src/gpu/context.rs, the physical-device loop in new_inner: once `picked` is a discrete GPU it breaks out (`if matches!(picked, Some((_, _, true))) { break; }`). That break also ends the search for `matched` (the DRM device the caller asked for via Gfx::new_on / retarget, i.e. Platform::main_device).
+
+Failure: on a hybrid machine where Vulkan enumerates the discrete GPU first (e.g. the RTX 3090 eGPU before the Radeon 780M), a window the compositor composites on the iGPU (eDP-1 / DP-2) asks for the iGPU's render node, the loop breaks on the NVIDIA device before ever looking at the AMD one, logs 'no device matches the requested DRM device; using the default choice', and draws on the eGPU, so every frame is copied across GPUs. Gfx::settle's retarget goes through the same loop, so following the window to an iGPU monitor fails the same way. It only works today when the requested device happens to come before the first discrete one in enumeration order.
+
+Fix: only break early when no device was requested, or once `matched` is found; otherwise keep scanning so the wanted device can match.
+
+Not the cause of the Dec 4 'yggdrasil on AMD instead of the eGPU' report: that was an NVIDIA driver/module mismatch (620.70 module vs 620.85 userspace after an update without a reboot), which removes the NVIDIA device from Vulkan entirely."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "open"
+created_at = "2026-12-04T14:51:41.943862718Z"
+updated_at = "2026-12-04T14:51:41.943879970Z"
