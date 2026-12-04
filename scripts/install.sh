@@ -124,6 +124,14 @@ if want kallosd; then
 	install -m644 "$root/kallosd/data/portal/kallos.portal" "$portaldir/portals/kallos.portal"
 	install -m644 "$root/kallosd/data/portal/kallos-portals.conf" "$portaldir/kallos-portals.conf"
 	ok "share/xdg-desktop-portal/"
+	# xdg-desktop-portal loads *.portal from XDG_DATA_HOME before XDG_DATA_DIRS
+	# and skips later files of the same name, so an old per-user kallos.portal
+	# hides this one (a Settings-only copy there sent the eye-dropper to wlr).
+	user_portal="${XDG_DATA_HOME:-$HOME/.local/share}/xdg-desktop-portal/portals/kallos.portal"
+	if [ -z "$destdir" ] && [ -e "$user_portal" ] && differs "$root/kallosd/data/portal/kallos.portal" "$user_portal"; then
+		todo "$user_portal shadows the installed kallos.portal"
+		note "remove it, then: systemctl --user restart xdg-desktop-portal"
+	fi
 fi
 
 if want kosmos; then
