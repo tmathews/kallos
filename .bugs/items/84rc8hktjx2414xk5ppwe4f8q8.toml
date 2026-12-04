@@ -15,7 +15,7 @@ author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
 severity = 3
 state = "open"
 created_at = "2026-12-04T17:48:16.539064779Z"
-updated_at = "2026-12-04T18:07:16.445983143Z"
+updated_at = "2026-12-04T18:30:31.027808653Z"
 
 [[notes]]
 timestamp = "2026-12-04T17:58:58.157343408Z"
@@ -26,3 +26,8 @@ body = "2026-12-04, revised recommendation (Claude's, not yet confirmed by the u
 timestamp = "2026-12-04T18:07:16.445981640Z"
 author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
 body = "2026-12-04, shape agreed in discussion with the user (their idea: a permissive focus protocol). Never proxy raw pad input and never grab the device: games read evdev themselves (SDL, Steam Input) and must keep doing so with zero added latency. Two layers instead: (A) advisory pad focus — kosmos tells a surface 'the pad is yours' / 'stand down'; it carries no input, so latency is not a question; apps may ignore it or not implement it. Pad focus is its own notion, not keyboard focus: it follows keyboard focus onto a surface that declared interest, and otherwise stays with the last interested surface, so keyboard in one window and pad in another works. kosmos takes it for itself while its overview / pocket strip is open. (B) navigation actions for kallos-lib apps, delivered to the pad-focused surface — a convenience so our UIs need no evdev code; UI latency only. Background listeners (input recorders, fighting-game input displays) keep working because nothing is enforced. Foreign games follow their own rule (SDL drops pad events without keyboard focus unless told otherwise); to quiet them while kosmos holds the pad, consider dropping keyboard focus for that time — check what the overview does today. Strict enforcement (compositor hands out and revokes device fds) is out of scope: it breaks every existing game."
+
+[[notes]]
+timestamp = "2026-12-04T18:30:31.027807300Z"
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+body = "2026-12-04, option raised by the user for apps that do not implement the protocol: hide the real pad and give them a virtual one that only works while they are focused. From memory, unverified: this is what Steam Input, InputPlumber and MoltenGamepad do (read the real device, expose a uinput/uhid virtual one; hiding is by SDL ignore-lists in Steam's case, by device permissions in the others). Prefer gating over hotplug: keep one virtual pad connected and stop feeding it (neutral state) while kosmos or one of our UIs holds the pad, rather than connecting/disconnecting on focus — games handle hotplug badly and Steam re-wraps every new device. Costs: we become a proxy (a dedicated thread, latency to be measured, not the compositor loop); rumble, gyro, touchpads, LEDs and device identity (button glyphs) must be proxied or are lost; hiding the real nodes (evdev AND hidraw) needs a privileged udev/permission piece and also hides them from Steam; a uinput pad is visible to every app of the user, so it is per-desktop gating, not per-app, unless games are launched in their own namespace. Would fix the overview leaking into games and the shared Home button. Treat as a later, opt-in mode after the permissive layers."
