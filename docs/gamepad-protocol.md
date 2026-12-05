@@ -489,8 +489,24 @@ once seatd could open the node. Over Bluetooth the pad rumbles more weakly
 than on its dongle; 8BitDo's own software shows the same, so it is the
 pad's, not ours.
 
-Not built: sensors, touchpads, lights, battery, trigger rumble (in the
-XML, never announced); the Switch family's rumble and gyro; player lamps and reassigning players; paddles and touchpad
+Motion and battery (2026-12-05), the same family: the pad's input report
+1 on the hidraw node (34 bytes from firmware 1.03) carries a battery byte
+and six 16-bit sensor values after what the kernel reads. `Family::parse`
+turns them onto the protocol's axes (the pad's own are (-y, z, -x) of ours,
+as SDL found by observation) and into its units (4096 counts to a g; ±2000
+degrees a second over 16 bits). `set_sensors` is honoured for the surface
+holding the pad and ends with its hold; the reader polls the node only
+while a surface wants motion, and otherwise looks at the newest report
+every 30 s for the battery, which goes to every client when it changes.
+A reading's time is when it was read: the pad sends none over Bluetooth.
+At rest face up the accelerometer reads +1 g on y (what the sensor feels,
+not which way gravity points); the XML says so now. Checked by unit tests
+on made-up reports, then on the pad the same day: it works, at about 100
+readings a second while the pad is moved.
+
+Not built: touchpads, lights, trigger rumble (in the XML, never
+announced); the Switch family's rumble and gyro; a device timestamp for
+motion; paddles the pad reports only on hidraw; player lamps and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
 through it. dromos still reads the device itself, so it sees the twin.
