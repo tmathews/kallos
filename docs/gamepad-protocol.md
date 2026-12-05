@@ -553,6 +553,33 @@ go and are renumbered (a `PAD` command, `roster` then a line per pad), so
 Nothing is remembered once a pad is unplugged. Checked in the rig with the
 injected pad; not yet with two real pads and their lamps.
 
+The N64 layout (2026-12-05, an 8BitDo 64 in Switch mode on USB): it poses
+as Nintendo's N64 Controller (057e:2019) and Nintendo's driver takes it, so
+rumble, the battery and the lamps are the kernel's. What is ours is the
+layout, in `pad_model`, from codes recorded off the pad through its twin:
+A is south and B east (as SDL has them, and so that B is "back"); Z and ZR
+(`BTN_TL2`, `BTN_TR2`) are the triggers; capture is `misc`; and the four C
+buttons (`BTN_SELECT` up, `BTN_X` down, `BTN_Y` left, `BTN_C` right) are
+the right stick pushed all the way, which is what Nintendo's own software
+and most games make of them (the user's call; C buttons of their own in the
+protocol stay a possible addition). Unit-tested, and confirmed on the pad. Its Minus button sends
+nothing in this mode (the pad it poses as has none), so there is no select.
+Recording a pad's raw codes needs no release: its twin carries them
+(`gamepad.virtual` on, no listening surface focused).
+
+Two modes closed out on 2026-12-05. The Switch Pro Controller over
+Bluetooth works as on USB (the same kernel driver). The 8BitDo on its 2.4G
+dongle has buttons, sticks, triggers and rumble and nothing more: xpad
+reports no code for its paddles or L4/R4 (the event node's key bits have
+none), and the Xbox protocol it speaks there has no motion and no battery.
+Those are that mode's limits, not gaps of ours; Bluetooth is the mode with
+everything.
+
+Switch 2 generation pads (the GameCube controller, 057e:2073): silent
+until a start-up sequence is sent over a vendor-specific USB interface
+(SDL's `SDL_hidapi_switch2.c` has it), so they need raw USB from kosmos and
+a family of their own. Not started.
+
 More paddles (a pad with four on the back): the protocol has `paddle_1` to
 `paddle_4` for them, and a mapping is added per family when such a pad is
 here to press, not guessed: a wrong mapping is worse than none.
