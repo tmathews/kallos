@@ -17,7 +17,9 @@ does not.
 
 Checked with `apps/pad-client` (the gamepad described, focus, on the wire)
 and `scripts/rig.sh verify` (injected buttons, end to end, the overlay
-taking the pad). **Not yet run with a real pad.**
+taking the pad). On a real pad the same day (8BitDo Ultimate 2 over
+Bluetooth, announced with 14 buttons and 6 axes): hajime navigates by d-pad
+and stick through `Nav` as it did before.
 
 Where it is: `kallos-lib/protocols/kallos-gamepad-v1.xml`;
 `kallos-lib/src/gamepad.rs` (the buttons' and axes' names, and `Nav`, the
@@ -455,6 +457,12 @@ announced); player lamps and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
 through it. dromos still reads the device itself, so it sees the twin.
+
+The demo client is `tools/gamepad` (the `kallos-tools` repo, a submodule
+at `tools/`: test clients and demo apps, built by hand, never installed):
+one panel per pad with who it is, every button and axis it has, where each
+stands, and how long the last report took to arrive. `cd tools/gamepad &&
+cargo run --release`.
 
 History: upstream's attempt was `inputfd` (2017-2018, never merged): hand
 the focused client the device's fd and revoke it on focus loss. It leaves

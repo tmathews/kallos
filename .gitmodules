@@ -50,3 +50,7 @@
 	path = dromos
 	url = git@github.com:tmathews/dromos.git
 	branch = main
+[submodule "tools"]
+	path = tools
+	url = git@github.com:tmathews/kallos-tools.git
+	branch = main
