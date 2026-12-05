@@ -250,6 +250,23 @@ if want phylax; then
 		note "it only sets greetd's restart budget and its ordering after seatd"
 	fi
 fi
+if want kosmos; then
+	# udev: gamepads go to kosmos alone, and apps read the twin it makes of each
+	# (the rule's comment says how). kosmos reads pads either way; without the
+	# rule a game reads the real pad and hears what was meant for the overview.
+	udevdir="$destdir/etc/udev/rules.d"
+	if [ -n "$destdir" ] || [ -w /etc/udev/rules.d ]; then
+		install -d "$udevdir"
+		src="$root/kosmos/data/udev/72-kallos-gamepad.rules"
+		[ -n "$destdir" ] || ! differs "$src" "$udevdir/72-kallos-gamepad.rules" ||
+			later "udev has not read the gamepad rule (applies to a pad plugged in after; restart the session first)" "sudo udevadm control --reload"
+		install -m644 "$src" "$udevdir/72-kallos-gamepad.rules"
+		ok "/etc/udev/rules.d/72-kallos-gamepad.rules"
+	else
+		warn "/etc/udev/rules.d/72-kallos-gamepad.rules not installed (no write access) — games read the real gamepad, past the overview"
+		note "sudo install -m644 $root/kosmos/data/udev/72-kallos-gamepad.rules /etc/udev/rules.d/"
+	fi
+fi
 if want kallosd; then
 	# udev: let the seat's user safely remove an external GPU (Settings > Displays >
 	# Disconnect writes the card's sysfs `remove`). See the rule's comment. udev

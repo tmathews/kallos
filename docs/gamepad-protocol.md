@@ -162,7 +162,61 @@ kallos_pad_v1                            (per surface)
 - **Strict enforcement is out of scope.** Handing the device to the focused
   app and revoking it on focus loss breaks every existing game.
 
-## Later, opt-in: a gated virtual pad
+## A gated virtual pad
+
+Built 2026-12-04. First as an unprivileged off/on setting: kosmos grabbed
+each real pad and made a uinput twin. Tried on a real pad (8BitDo Ultimate
+2) the same day, that failed with the first game: the grabbed pad was still
+listed, silent, ahead of its twin, and the game (SDL3, taking the first pad
+it finds, as many do) opened it. So the real pad is hidden by a udev rule
+instead. That ran on the same pad the same day, with the rule installed:
+the twin, the gate in a game (SDL3) and turning it off and on work. A VT
+switch and Steam beside it are untested; Steam is blocked by #6wec and
+#kvqc. As built:
+
+- `kosmos/data/udev/72-kallos-gamepad.rules` (installed to `/etc/udev/
+  rules.d` by `scripts/install.sh`) takes the evdev and joydev nodes of
+  every real joystick away from the seat's user: no uaccess ACL, mode 0600.
+  An app cannot open a real pad and does not list it. uinput devices (the
+  twins, Steam Input's pads) and hidraw nodes are left alone. The rule also
+  opens `/dev/uinput` to the seat's user, as Steam's own rule does.
+- kosmos's pad reader finds a pad it may not open by what sysfs says of it,
+  and the event loop opens it through the seat session (libseat: seatd or
+  logind), as libinput gets a keyboard. Such a pad is grabbed and gets a
+  twin with the same identity, name, buttons and axes, so a game's mapping
+  for the pad fits the twin. The reader thread copies each event across as
+  it reads it.
+- A pad kosmos can open directly (no rule installed) is read as before,
+  ungrabbed, with no twin.
+- The twin is at rest (buttons up, sticks centred, triggers released) while
+  the gate is closed: the overview or the pocket strip is open, a surface
+  holds pad focus, the session is locked, or Home is down. Home never
+  reaches a twin. When the gate opens the sticks are where they are, but a
+  button already down stays up until pressed anew.
+- While a twin is up, the keyboard going to a window without a pad object
+  takes pad focus away from the last surface that asked: such a window can
+  be driven now, through its twin.
+- A VT switch revokes the pads with the seat: the twins go, and are made
+  again on the way back. A nested kosmos cannot open a hidden pad; it reads
+  the twin, as any app does. The greeter's kosmos has its own seat session
+  and reads the pad the same way.
+- `gamepad.virtual` (the `input` file, default on, live through
+  `kallosctl input gamepad.virtual off`) turns the twins off: a game then
+  finds no pad. That is for Steam, which reads pads over hidraw and would
+  list the twin beside the real one. Untested with Steam.
+- Not carried: rumble, gyro, touchpads, LEDs.
+- Hidden along with the pads: the joystick-tagged nodes keyboards and
+  macropads expose (libinput gets its devices from the seat, so nothing of
+  ours minds). On another desktop on the same machine no app sees a pad
+  while the rule is installed.
+
+Code: `kosmos/core/src/pad_twin.rs` (the gate, tested), `kosmos/src/
+pad_virtual.rs` (the device; a hand-run test makes a twin of a uinput
+stand-in), `kosmos/src/pad.rs` (the reader, the session open). Next,
+undecided: automatic off while Steam runs, rumble.
+
+The design notes it was built from:
+
 
 For apps without the protocol: hide the real pad and expose one virtual pad
 (uinput) that kosmos stops feeding — neutral state — while it or one of our
@@ -175,6 +229,58 @@ privileged permission piece and hides them from Steam too; a virtual pad is
 visible to every app in the session, so it is gating, not per-app access.
 Prior art, from memory and unverified: Steam Input, InputPlumber,
 MoltenGamepad.
+
+The proxy hop, measured 2026-12-04 with `kosmos/core/examples/pad-latency.rs`
+(evdev read on a dedicated thread, uinput write, a second reader; synthetic
+reports, no real pad yet): it adds one thread wake-up. Idle desktop at
+250 Hz: 73 µs median, 131 µs at p99, 290 µs worst. At 1000 Hz, where the
+core never sleeps: 11 µs median. With all 16 cores busy: 7 µs median, 37 µs
+at p99, but 0.7 ms at p99.9 and 3 ms worst, at normal priority. So the cost
+is far below a 4 ms pad poll in the common case, and the tail under load is
+the thing to fix: the proxy thread wants realtime priority, which the user
+session refuses today (RLIMIT_RTPRIO is 0).
+
+The same on the user's 8BitDo Ultimate 2 (`--pad`, 6276 reports in 15 s,
+desktop otherwise idle): 73 µs median, 114 µs at p99, 236 µs worst, none
+lost. The synthetic source was a fair stand-in.
+
+Decided 2026-12-04: the loaded tail is not a blocker. Every core at 100% is
+a system in trouble anyway, so the proxy starts at normal priority; if the
+tail ever shows up in use, thread priority or core affinity is the remedy
+to try then.
+
+### How others hide the real pad (researched 2026-12-04)
+
+**Steam Input does not hide it.** It asks. Steam sets
+`SDL_GAMECONTROLLER_IGNORE_DEVICES` (a VID/PID list) in the game's
+environment and SDL drops those devices, from its joystick API and its
+HIDAPI drivers alike; Proton's winebus honours the same variable. Steam's
+own virtual pad (28de:11ff) is let through by
+`SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD`. No grab, no permission
+change, nothing privileged was found (Steam is closed, so that is from SDL,
+Proton and Valve's docs). A game that reads evdev or hidraw without SDL sees
+both pads; the double-input reports are exactly those. Steam itself reads
+the pad over hidraw, which its udev rules (`60-steam-input.rules`) open to
+the user, along with `/dev/uinput`.
+
+**InputPlumber and Handheld Daemon really hide it, as root.** Read from
+InputPlumber's source (0.85.0, `src/udev/mod.rs`, after HHD's `hide.py`):
+an exclusive grab (`EVIOCGRAB`) on the evdev node, and udev rules written
+at runtime to `/run/udev/rules.d` that set the evdev, js and hidraw nodes
+to mode 000, group root, without the uaccess tag and ACL; the node is then
+unlinked and re-made with `mknod`. hidraw has no grab, so mode 000 is all
+that keeps Steam and SDL's HIDAPI out, and a descriptor opened before the
+hiding keeps working: Steam winning that race at boot leaves a dead
+player 1 (their issue #812). A crash leaves the pad hidden until the next
+start. Rules keyed on `hidrawN` went stale across suspend (#732, #769). The
+virtual side is uinput for an Xbox pad (rumble forwarded) and uhid for
+pads with gyro and touch, under the emulated pad's identity, not the real
+one's.
+
+What it means here: hiding from an SDL game needs no privilege (the
+environment variable, or a grab for evdev readers), but a game run by Steam
+reads Steam's pad, which Steam feeds from hidraw, and nothing short of
+denying Steam the hidraw node gates that. That takes root.
 
 ## To verify before building
 
@@ -195,7 +301,6 @@ Still open:
 - How the lock screen should get the pad: the compositor side is ready (a
   lock surface with a pad object holds it); phylax does not ask yet.
 - Upstream: whether any Wayland gamepad protocol has landed since.
-- Steam's hiding mechanism and InputPlumber's, if the virtual pad is pursued.
 
 ## Suggested order
 
