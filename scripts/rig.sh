@@ -407,7 +407,8 @@ verify() {
 
 	# ---- the gamepad ------------------------------------------------------
 	# No pad: `kallosctl pad` injects, kallosd relays, kosmos routes — to the
-	# window holding the pad (kallos_pad_v1), which pad-client is, and a Home
+	# window holding the pad (kallos_gamepad_v1: the button each word is, on
+	# the pad a headless kosmos has), which pad-client is, and a Home
 	# tap to the overlay, which then holds the pad itself. A headless kosmos
 	# opens no device, so the user's own pad cannot join in.
 	if [ ! -x "$PC" ]; then

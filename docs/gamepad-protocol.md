@@ -4,20 +4,29 @@ Design notes from the 2026-12-04 session, for whoever picks this up next.
 Tracker: `#84rc` in the root `.bugs/` (its notes are the same decisions,
 shorter).
 
-## Status (2026-12-04)
+## Status (2026-12-05)
 
-Steps 1 to 4 of the order at the bottom are built: kosmos reads the pads and
-serves `kallos_pad_v1`, kallos-lib has `Platform::enable_pad`, hajime is
-ported, and kallosd reads no pad. Checked with `apps/pad-client` (focus, on
-the wire) and `scripts/rig.sh verify` (injected actions, end to end). **Not
-checked on a real pad**: Home, double Home, the chords, hotplug and repeat
-feel all ran through injection and unit tests only. Left: library (step 5),
-the latency measurement (step 6), the lock screen, and the virtual pad.
+**The protocol is `kallos_gamepad_v1` now**, a gamepad whole (buttons,
+axes, identity, focus, the player number; sensors, touchpads, rumble and
+lights drafted in it and not yet carried). It replaced `kallos_pad_v1`, the
+navigation-action protocol the sections below were written for, on
+2026-12-05: "A full gamepad protocol", further down, is the one that is
+built. What those older sections say of focus, Home, the latency rules and
+kosmos's own navigation still holds; what they say of actions on the wire
+does not.
 
-Where it is: `kallos-lib/protocols/kallos-pad-v1.xml`; `kallos-lib/src/pad.rs`
-(the actions and the repeat, shared) and `src/window/wayland/pad.rs` (the
-client); `kosmos/core/src/pad.rs` (`Logic`), `kosmos/src/pad.rs` (the reader
-and the routing), `kosmos/src/pad_v1.rs` (the server and pad focus).
+Checked with `apps/pad-client` (the gamepad described, focus, on the wire)
+and `scripts/rig.sh verify` (injected buttons, end to end, the overlay
+taking the pad). **Not yet run with a real pad.**
+
+Where it is: `kallos-lib/protocols/kallos-gamepad-v1.xml`;
+`kallos-lib/src/gamepad.rs` (the buttons' and axes' names, and `Nav`, the
+navigation a client makes of them), `src/pad.rs` (the actions and the
+repeat) and `src/window/wayland/pad.rs` (the client);
+`kosmos/core/src/pad_model.rs` (a device as the protocol describes it),
+`kosmos/core/src/pad.rs` (`Logic`, kosmos's own navigation),
+`kosmos/src/pad.rs` (the reader and the routing), `kosmos/src/gamepad_v1.rs`
+(the server and pad focus).
 
 ## Why
 
@@ -77,7 +86,7 @@ socket.
 5. **Background listeners keep working** (input recorders, a fighting-game
    input display): they read the device and ignore the notice.
 
-## The protocol, as built (version 1)
+## The first protocol, kallos_pad_v1 (replaced 2026-12-05)
 
 ```
 kallos_pad_manager_v1                    (global, not privileged)
@@ -376,3 +385,77 @@ Still open:
    are gone. `topic::PAD` stays as the injection relay (see "What moves").
 5. Port library; add a `rig.sh verify` check driven by `kallosctl pad`.
 6. Measure latency with the timestamps.
+
+## A full gamepad protocol
+
+Decided and built 2026-12-05. `kallos_gamepad_v1` is to gamepads what
+tablet-v2 is to tablets: kosmos is the only reader of the devices (the udev
+rule above makes that true), and a client gets everything through one
+interface. The suite's own apps use it; the twin is for everything else.
+
+```
+kallos_gamepad_manager_v1                (global, not privileged)
+  get_seat(new_id, wl_seat)
+
+kallos_gamepad_seat_v1
+  listen(new_id, wl_surface)             this surface may be given pads
+  event gamepad(new_id)                  one per pad, now and as they connect
+
+kallos_gamepad_listener_v1               destroy: the surface no longer may
+
+kallos_gamepad_v1                        one physical pad
+  description, once, ended by done:
+    name, id(bus, vendor, product, version), labels, buttons, axes,
+    sensor_info, touchpad_info, rumble_info, light_info
+  event player(n), battery(percent, state), removed
+  event enter(serial, surface), leave(serial)
+  event button(button, state), axis(axis, value)
+  event sensor(sensor, x, y, z), touch_down / touch_motion / touch_up
+  event frame(time_hi, time_lo)          ends one report of the device
+  set_rumble, set_trigger_rumble, set_sensors, set_colour
+```
+
+The decisions in it:
+
+- **No navigation on the wire.** Buttons are named by position (south,
+  east, …) and `labels` says what is printed on them; meaning is the
+  client's. `kallos::gamepad::Nav` is the suite's own wrapper (directions
+  from the d-pad and left stick with hysteresis, accept and back by
+  position, X and Y by label), and hajime is on it unchanged.
+- **Values keep what the device measured.** Sticks are -32768..32767 and
+  triggers 0..65535: a 16-bit device's values pass as they are, a coarser
+  one's are spread with every step kept apart. No dead zone, no smoothing.
+  Sensors are integers in units far below a sensor step (µm/s², millidegrees
+  per second). `wl_fixed` was rejected: its 1/256 step would cost a 16-bit
+  stick seven bits.
+- **Input comes in frames** with the device's timestamp, sent as the device
+  is read.
+- **Focus is per surface, by listener**, with the rules the first protocol
+  had: it follows the keyboard onto a listening surface and stays while
+  that surface is on screen. All of the seat's pads go to that one surface.
+- **Home is not a button here**, nor anything pressed while it is held.
+- **kosmos owns the player number** (the first free one as a pad connects,
+  told by `player`); a client reads it. Two clients can then never disagree
+  about who player one is. Reassigning is to be `kallosctl`'s, then
+  Settings'. Colour is a client's while it holds the pad, and reset on
+  leave.
+- **Requests to a pad are honoured only while it is held**, and undone on
+  leave. A rumble lasts at most 5 s per request, so a client that dies
+  leaves no pad shaking.
+
+Built: buttons, axes, the d-pad from a hat, identity, labels, focus, frames,
+the player number. `kosmos_core::pad_model` is the one place a kernel
+driver's quirks end (which of 0x133/0x134 is west, which axes are the right
+stick). The reader sends reports to the event loop only while a surface
+holds the pads. A headless kosmos has one gamepad, the one `kallosctl pad
+<word>` presses, so the test clients have a pad without a device.
+
+Not built: rumble, sensors, touchpads, lights, battery (in the XML, never
+announced); player lamps and reassigning players; paddles and touchpad
+click (no mapping yet); a mapping database for pads the heuristics get
+wrong. kosmos's own `Logic` still reads evdev beside the model rather than
+through it. dromos still reads the device itself, so it sees the twin.
+
+History: upstream's attempt was `inputfd` (2017-2018, never merged): hand
+the focused client the device's fd and revoke it on focus loss. It leaves
+all decoding to every client, which is what this protocol exists to end.
