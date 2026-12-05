@@ -412,7 +412,7 @@ kallos_gamepad_listener_v1               destroy: the surface no longer may
 
 kallos_gamepad_v1                        one physical pad
   description, once, ended by done:
-    name, id(bus, vendor, product, version), labels, buttons, axes,
+    name, id(bus, vendor, product, version), link, labels, buttons, axes,
     sensor_info, touchpad_info, rumble_info, light_info
   event player(n), battery(percent, state), removed
   event enter(serial, surface), leave(serial)
@@ -584,6 +584,16 @@ as a second stick on Z/RZ thrown to its ends, which is the right stick as
 in the N64 layout. One thing was missing: its further centre button is its
 eighteenth (`BTN_TRIGGER_HAPPY2`), named `misc` for this pad alone. No
 kernel rumble in this mode.
+
+How a pad is connected (2026-12-05): a `link` event in the description,
+one of `unknown`, `usb`, `bluetooth`, `wireless_adapter`. kosmos says what
+the kernel's bus number says: Bluetooth is certain; a 2.4 GHz dongle is a
+USB device to the machine, so a pad behind one is `usb` until a family
+comes to know better (none does yet; the 8BitDo reports one id on its
+cable and through its dongle). Named `link` because generated client code
+has a `Connection` of its own. A pad's mode is deliberately not in the
+protocol: in another mode it is another device, and its description
+already says what a client needs.
 
 Switch 2 generation pads (the GameCube controller, 057e:2073): silent
 until a start-up sequence is sent over a vendor-specific USB interface
