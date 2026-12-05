@@ -1,6 +1,6 @@
 id = "84rc8hktjx2414xk5ppwe4f8q8"
 kind = "todo"
-title = "[gamepad] Route pad navigation to the focused surface through a Wayland protocol"
+title = "[gamepad] Gamepads through kosmos: kallos_gamepad_v1, the hidden pad and its twin, HID features"
 description = """
 Today kallosd reads the pads (/dev/input) and broadcasts navigation actions over the daemon socket (topic PAD) to every subscriber; each one guesses whether its own UI is showing (hajime while shown, kosmos while the overview is open), and kosmos has to tell kallosd when it holds the pad modally (domain PAD ON/OFF) so a Home tap closes its overview instead of opening the overlay. That is focus routing rebuilt by hand, and an ordinary app (library's TV UI, yggdrasil) gets no pad navigation unless it opens a daemon connection and guesses too.
 
@@ -15,7 +15,7 @@ author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
 severity = 3
 state = "open"
 created_at = "2026-12-04T17:48:16.539064779Z"
-updated_at = "2026-12-04T19:01:39.908610297Z"
+updated_at = "2026-12-05T15:47:00.005946545Z"
 
 [[notes]]
 timestamp = "2026-12-04T17:58:58.157343408Z"
@@ -36,3 +36,22 @@ body = "2026-12-04, option raised by the user for apps that do not implement the
 timestamp = "2026-12-04T19:01:39.904855115Z"
 author = "Thomas Mathews <thomas.c.mathews@gmail.com>"
 body = "2026-12-04, steps 1-4 of docs/gamepad-protocol.md built (uncommitted at the time of writing): kosmos reads the pads (core/src/pad.rs Logic with press/release edges, src/pad.rs reader + routing) and serves kallos_pad_v1 (src/pad_v1.rs; XML in kallos-lib/protocols/); kallos-lib Platform::enable_pad / take_pad_events / pad_focus; hajime ported; kallosd's reader, PAD ON/OFF and pad idle relay removed, 'kallosctl pad' is now a relay to kosmos over topic PAD (kept for that). Checked: kosmos apps/pad-client (wire), rig.sh verify (injected actions end to end). NOT checked on a real pad. Left: library port, latency measurement, phylax asking for the pad, greeter ACL, the virtual pad."
+
+[[notes]]
+timestamp = "2026-12-05T15:47:00.003515712Z"
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+body = """
+2026-12-05, state of the gamepad work (docs/gamepad-protocol.md has all of it):
+
+Built and committed (unpushed at the time of writing):
+- kallos_gamepad_v1 replaced kallos_pad_v1: each pad whole (buttons, axes, identity, labels, focus per listening surface, frames with device time, compositor-owned player number). Navigation left the wire; kallos::gamepad::Nav makes it on the client's side and hajime is on it. Confirmed on a real pad (8BitDo Ultimate 2, Bluetooth and dongle).
+- Real pads hidden from apps by kosmos/data/udev/72-kallos-gamepad.rules (evdev, joydev, and a gamepad's hidraw node by HID descriptor); kosmos opens them through the seat and feeds a gated uinput twin. gamepad.virtual off releases the pads through kallos-act (the new privileged helper, pkexec, one polkit action per verb). Gate, release and hide confirmed on the real pad; Steam sees the twin as an Xbox controller (2026-12-05).
+- Rumble: set_rumble in the protocol, and force feedback through the twin, for pads with the kernel's evdev rumble. Felt over the dongle.
+- tools/gamepad (kallos-tools, submodule at tools/): the demo client.
+
+Left:
+- Per-family HID code: rumble over Bluetooth and Switch mode, gyro, touchpad, lights, battery. Decide first where that code lives (#8qzr, #ww88: bitdo already has the 8BitDo and Switch rumble formats).
+- Trigger rumble, paddles, touchpad click; player lamps and reassigning players (kallosctl, then Settings).
+- A VT switch with a hidden pad (untested); a second pad at once (untested).
+- kosmos's own Logic still reads evdev beside pad_model; dromos reads the device itself (sees the twin); library is not on the protocol yet.
+- A polkit agent of our own, for kallos-act verbs that will ask for a password."""

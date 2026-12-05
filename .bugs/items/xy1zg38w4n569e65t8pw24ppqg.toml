@@ -1,0 +1,14 @@
+id = "xy1zg38w4n569e65t8pw24ppqg"
+kind = "todo"
+title = "[phylax] Gamepad on the login screen and the lock screen"
+description = """
+Neither the greeter nor the locker asks for the gamepads (Platform::enable_pad), so a pad does nothing there. kosmos already allows it: behind the lock only a lock surface can hold the pads (gamepad_v1.rs), and the greeter runs a kosmos of its own with its own seat session, so the udev rule that hides the pads does not stand in the way.
+
+To do: phylax enables the pad on its lock surfaces and drives its controls with kallos::gamepad::Nav (the power row — reboot, sleep, shut down — and the user list on the greeter; a PIN or on-screen keyboard is a separate design). Check on the greeter that the pad is announced at all there (the greeter user needs /dev/uinput only if a twin is made; no game runs there, so gamepad.virtual could simply be off for it).
+
+Untested as of 2026-12-05: anything about a pad at the login screen."""
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+created_at = "2026-12-05T15:47:00.016569860Z"
+updated_at = "2026-12-05T15:47:00.016587893Z"

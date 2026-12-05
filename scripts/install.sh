@@ -291,6 +291,25 @@ if want kosmos; then
 		warn "/etc/udev/rules.d/72-kallos-gamepad.rules not installed (no write access) — games read the real gamepad, past the overview"
 		note "sed 's|@BINDIR@|$prefix/bin|' $root/kosmos/data/udev/72-kallos-gamepad.rules | sudo tee /etc/udev/rules.d/72-kallos-gamepad.rules"
 	fi
+	# seatd: its unit confines it to the device classes it names, and hidraw is
+	# not one — kosmos reaches a gamepad's motors there (the drop-in's comment).
+	# Only where seatd runs under systemd; logind hands out hidraw nodes itself.
+	seatd_dropin="$destdir/etc/systemd/system/seatd.service.d"
+	if [ -n "$destdir" ] || { have_systemd && [ -w /etc/systemd/system ] && [ -e /usr/lib/systemd/system/seatd.service ]; }; then
+		install -d "$seatd_dropin"
+		src="$root/kosmos/data/systemd/seatd-kallos.conf"
+		# A reload re-applies a running unit's device rules: no restart, which
+		# would end the session seatd is holding the seat for.
+		[ -n "$destdir" ] || ! differs "$src" "$seatd_dropin/kallos.conf" ||
+			later "systemd has not seen the new seatd drop-in (then replug the gamepad)" "sudo systemctl daemon-reload"
+		install -m644 "$src" "$seatd_dropin/kallos.conf"
+		ok "/etc/systemd/system/seatd.service.d/kallos.conf"
+	elif ! have_systemd || [ ! -e /usr/lib/systemd/system/seatd.service ]; then
+		skip "seatd drop-in — seatd is not a systemd service here"
+	else
+		warn "/etc/systemd/system/seatd.service.d/kallos.conf not installed (no write access) — no rumble on pads that take it over hidraw"
+		note "sudo install -Dm644 $root/kosmos/data/systemd/seatd-kallos.conf /etc/systemd/system/seatd.service.d/kallos.conf"
+	fi
 fi
 if want kallosd; then
 	# udev: let the seat's user safely remove an external GPU (Settings > Displays >

@@ -182,8 +182,8 @@ listed, silent, ahead of its twin, and the game (SDL3, taking the first pad
 it finds, as many do) opened it. So the real pad is hidden by a udev rule
 instead. That ran on the same pad the same day, with the rule installed:
 the twin, the gate in a game (SDL3) and turning it off and on work. A VT
-switch and Steam beside it are untested; Steam is blocked by #6wec and
-#kvqc. As built:
+switch was confirmed on 2026-12-05 (the pad goes with the seat and comes
+back with its twin). As built:
 
 - `kosmos/data/udev/72-kallos-gamepad.rules` (installed to `/etc/udev/
   rules.d` by `scripts/install.sh`) takes the evdev and joydev nodes of
@@ -268,7 +268,9 @@ theirs; kosmos opened the pad through the seat and made its twin. (udevadm's
 dry run cannot show this: it does not execute the rule's `PROGRAM`.)
 The switch was confirmed the same day: off released the pad (`bitdo test`
 read it), on hid it again, and with the pad on Bluetooth the game opened
-the twin and the gate held. Unverified: a VT switch, Steam.
+the twin and the gate held. Steam (2026-12-05, with #6wec and #kvqc fixed): it runs beside the rule
+and takes the twin for an Xbox controller. Unverified: a game under Steam Input
+end to end; the login screen (#xy1z).
 
 A program already running does not follow the switch, and is restarted
 after it. Released, the pad's nodes change owner under a udev `change`
@@ -469,8 +471,26 @@ upload and play on a twin arrive at a stand-in pad, the gate stops them);
 and felt on the 8BitDo over its dongle the same day (over Bluetooth it
 announces none, as expected).
 
+Pad families (2026-12-05): what the kernel does not carry for a pad is in
+its maker's HID protocol, and `kosmos_core::pad_hid` is where those are
+written, one `Family` per protocol, as bytes with tests; the reader opens
+the pad's hidraw node (through the seat when the udev rule hid it) and
+writes them. It is our own code: the bitdo and fwpad tools are not stable
+enough to build on (the user's call), though their notes are the source
+for the 8BitDo formats. The first family is the 8BitDo in D-input mode over
+Bluetooth (2dc8:6012): rumble is output report 5, a percentage per motor,
+which the pad runs until told otherwise, so the reader times it. On the
+first try seatd refused the node ("Operation not permitted"): Arch's unit
+confines it to drm, input and tty devices (`DevicePolicy=strict`), so
+`kosmos/data/systemd/seatd-kallos.conf`, a drop-in the installer places,
+adds `DeviceAllow=char-hidraw`. A pad with
+motors either way announces rumble and its twin offers it. Felt on the pad
+once seatd could open the node. Over Bluetooth the pad rumbles more weakly
+than on its dongle; 8BitDo's own software shows the same, so it is the
+pad's, not ours.
+
 Not built: sensors, touchpads, lights, battery, trigger rumble (in the
-XML, never announced); rumble over a pad's own HID protocol; player lamps and reassigning players; paddles and touchpad
+XML, never announced); the Switch family's rumble and gyro; player lamps and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
 through it. dromos still reads the device itself, so it sees the twin.
