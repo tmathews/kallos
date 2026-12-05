@@ -178,16 +178,27 @@ switch and Steam beside it are untested; Steam is blocked by #6wec and
   rules.d` by `scripts/install.sh`) takes the evdev and joydev nodes of
   every real joystick away from the seat's user: no uaccess ACL, mode 0600.
   An app cannot open a real pad and does not list it. uinput devices (the
-  twins, Steam Input's pads) and hidraw nodes are left alone. The rule also
-  opens `/dev/uinput` to the seat's user, as Steam's own rule does.
+  twins, Steam Input's pads) are left alone. The rule also opens
+  `/dev/uinput` to the seat's user, as Steam's own rule does.
+- It hides a gamepad's hidraw node as well (added 2026-12-05). With the pad
+  on Bluetooth (2dc8:6012) the same game opened `/dev/hidraw18` and never
+  the twin: SDL has a hidraw driver for that id, and prefers it. A gamepad's
+  hidraw node is told from the rest by its HID descriptor (an application
+  collection that is a joystick or a game pad; `kallos-act hid-is-gamepad`),
+  so a pad's vendor interface — where `bitdo` configures and flashes the
+  8BitDo — and a keyboard's raw HID interface (`fwpad`, QMK) stay open. Of
+  every hidraw node on the machine that day only the Bluetooth pad's
+  matched. Lost to apps while a pad is hidden: what only that node carries
+  (gyro, a DualSense's touchpad and lights, rumble where the kernel driver
+  has none).
 - kosmos's pad reader finds a pad it may not open by what sysfs says of it,
   and the event loop opens it through the seat session (libseat: seatd or
   logind), as libinput gets a keyboard. Such a pad is grabbed and gets a
   twin with the same identity, name, buttons and axes, so a game's mapping
   for the pad fits the twin. The reader thread copies each event across as
   it reads it.
-- A pad kosmos can open directly (no rule installed) is read as before,
-  ungrabbed, with no twin.
+- A pad kosmos can open directly is read as before, ungrabbed, with no
+  twin.
 - The twin is at rest (buttons up, sticks centred, triggers released) while
   the gate is closed: the overview or the pocket strip is open, a surface
   holds pad focus, the session is locked, or Home is down. Home never
@@ -201,19 +212,70 @@ switch and Steam beside it are untested; Steam is blocked by #6wec and
   the twin, as any app does. The greeter's kosmos has its own seat session
   and reads the pad the same way.
 - `gamepad.virtual` (the `input` file, default on, live through
-  `kallosctl input gamepad.virtual off`) turns the twins off: a game then
-  finds no pad. That is for Steam, which reads pads over hidraw and would
-  list the twin beside the real one. Untested with Steam.
-- Not carried: rumble, gyro, touchpads, LEDs.
+  `kallosctl input gamepad.virtual off`) is the switch. Off gives apps the
+  real pads back, every node of them, and there are no twins: for Steam,
+  and for a tool that talks to the pad itself (`bitdo test`, `bitdo rumble`
+  over Bluetooth). The rule hides nothing while `/run/kallos/pads-released`
+  exists; a kosmos on hardware has the suite's helper make or remove that
+  file and send udev a `change` for each pad node, at start and whenever
+  the setting turns, and the reader lets go of a pad whose node changed
+  hands and takes it again the other way. `/run` is empty at boot, so pads
+  start hidden.
+- Not carried by the twin: rumble, gyro, touchpads, LEDs.
 - Hidden along with the pads: the joystick-tagged nodes keyboards and
   macropads expose (libinput gets its devices from the seat, so nothing of
   ours minds). On another desktop on the same machine no app sees a pad
   while the rule is installed.
 
+### kallos-act, the privileged helper
+
+`kallosd/src/bin/kallos-act.rs`, installed beside the other binaries; std
+only. For what a component needs done as root and cannot get from logind,
+udisks or a udev rule alone. Built for the pads, meant for whatever comes
+next:
+
+- An action is a fixed word (`pads release`, `pads hide`); nothing takes a
+  command. It logs who asked to the journal (`-t kallos-act`).
+- It runs through pkexec. `kallosd/data/polkit/org.kallos.act.policy` has
+  one polkit action per helper action, told apart by the first argument, so
+  each answers "who, and with a password?" for itself. `pads` is allowed to
+  the user at the active local session with no prompt: releasing only gives
+  back what every desktop gives by default. An action that does prompt will
+  need a polkit agent in the session; there is none of ours yet.
+- The caller's side is `kallos::act::run` (kallos-lib), which blocks: call
+  it off the event loop.
+- The policy is installed only when the bin directory is root's, as
+  sentinel's is.
+
+Confirmed 2026-12-05 after a reboot with the rule installed: of nineteen
+hidraw nodes only the Bluetooth pad's went to mode 0600 with no ACL; the
+macropad's, the Moonlander's and the 8BitDo dongle's vendor interface kept
+theirs; kosmos opened the pad through the seat and made its twin. (udevadm's
+dry run cannot show this: it does not execute the rule's `PROGRAM`.)
+The switch was confirmed the same day: off released the pad (`bitdo test`
+read it), on hid it again, and with the pad on Bluetooth the game opened
+the twin and the gate held. Unverified: a VT switch, Steam.
+
+A program already running does not follow the switch, and is restarted
+after it. Released, the pad's nodes change owner under a udev `change`
+event, and SDL acts on `add` and `remove` only: it sees the twin go and
+never learns the pad can be opened. Hidden again, a program that has the
+pad's hidraw node open keeps it, past the gate, until it closes it. The
+helper sends `change` on purpose: that is what happened, and a synthetic
+`add` invites an app to list the pad twice.
+
+Direction, decided 2026-12-05: a full gamepad protocol (controls, sensors,
+rumble and lights in one interface, as tablet-v2 is for tablets) is the
+interface proper, and the suite's own apps will use it; the twin stays as
+the route for apps that do not speak it, which is most of them for the
+foreseeable future. Both are to be fed from one pad model inside kosmos.
+Not designed yet.
+
 Code: `kosmos/core/src/pad_twin.rs` (the gate, tested), `kosmos/src/
 pad_virtual.rs` (the device; a hand-run test makes a twin of a uinput
-stand-in), `kosmos/src/pad.rs` (the reader, the session open). Next,
-undecided: automatic off while Steam runs, rumble.
+stand-in), `kosmos/src/pad.rs` (the reader, the session open). Next:
+rumble through the twin; a HID-level twin (uhid) for what only hidraw
+carries; a pad protocol for Wayland clients that carries all of it.
 
 The design notes it was built from:
 

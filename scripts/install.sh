@@ -76,6 +76,7 @@ for c in "${crates[@]+"${crates[@]}"}"; do
 	[ -x "$root/$c/target/$cfg/$c" ] || { err "missing $root/$c/target/$cfg/$c"; missing=1; }
 done
 [ "$sentinel" = 0 ] || [ -x "$root/sentinel/target/$cfg/sentinel-act" ] || { err "missing $root/sentinel/target/$cfg/sentinel-act"; missing=1; }
+! want kallosd || [ -x "$root/kallosd/target/$cfg/kallos-act" ] || { err "missing $root/kallosd/target/$cfg/kallos-act"; missing=1; }
 ! want kosmos || [ -x "$kosmos_bin" ] || { err "missing $kosmos_bin (the compositor)"; missing=1; }
 [ "$missing" -eq 0 ] || die "build first: scripts/build.sh $cfg"
 
@@ -115,6 +116,26 @@ for c in "${crates[@]+"${crates[@]}"}"; do
 	install -m755 "$root/$c/target/$cfg/$c" "$bindir/$c"
 	ok "bin/$c"
 done
+if want kallosd; then
+	# The suite's privileged helper (kallosd/src/bin/kallos-act.rs), and the
+	# polkit policy that says who may run which of its actions. Only for a
+	# root-owned bin directory -- a policy naming a program the user can rewrite
+	# would be a way to root -- and the policy goes where polkit reads,
+	# /usr/share/polkit-1/actions, whatever the prefix.
+	install -m755 "$root/kallosd/target/$cfg/kallos-act" "$bindir/kallos-act"
+	ok "bin/kallos-act"
+	polkitdir="$destdir/usr/share/polkit-1/actions"
+	if [ -n "$destdir" ] || { [ "$(stat -c %u "$bindir")" = 0 ] && [ -w "$polkitdir" ]; }; then
+		install -d "$polkitdir"
+		sed "s|@BINDIR@|$prefix/bin|" "$root/kallosd/data/polkit/org.kallos.act.policy" >"$polkitdir/org.kallos.act.policy"
+		chmod 644 "$polkitdir/org.kallos.act.policy"
+		ok "/usr/share/polkit-1/actions/org.kallos.act.policy"
+	elif [ "$(stat -c %u "$bindir")" != 0 ]; then
+		skip "kallos-act's polkit policy: $bindir is not root's (it would be a way to root) -- gamepad.virtual off cannot give the pads back"
+	else
+		warn "kallos-act's polkit policy not installed (no write access to $polkitdir) -- gamepad.virtual off cannot give the pads back"
+	fi
+fi
 
 if want kallosd; then
 	# xdg-desktop-portal integration for kallosd's Settings backend. The
@@ -254,17 +275,21 @@ if want kosmos; then
 	# udev: gamepads go to kosmos alone, and apps read the twin it makes of each
 	# (the rule's comment says how). kosmos reads pads either way; without the
 	# rule a game reads the real pad and hears what was meant for the overview.
+	# The rule names kallos-act, which tells it a gamepad's hidraw node from
+	# the rest: without the helper there it hides no hidraw node.
 	udevdir="$destdir/etc/udev/rules.d"
 	if [ -n "$destdir" ] || [ -w /etc/udev/rules.d ]; then
 		install -d "$udevdir"
-		src="$root/kosmos/data/udev/72-kallos-gamepad.rules"
-		[ -n "$destdir" ] || ! differs "$src" "$udevdir/72-kallos-gamepad.rules" ||
+		rule=$(mktemp)
+		sed "s|@BINDIR@|$prefix/bin|" "$root/kosmos/data/udev/72-kallos-gamepad.rules" >"$rule"
+		[ -n "$destdir" ] || ! differs "$rule" "$udevdir/72-kallos-gamepad.rules" ||
 			later "udev has not read the gamepad rule (applies to a pad plugged in after; restart the session first)" "sudo udevadm control --reload"
-		install -m644 "$src" "$udevdir/72-kallos-gamepad.rules"
+		install -m644 "$rule" "$udevdir/72-kallos-gamepad.rules"
+		rm -f "$rule"
 		ok "/etc/udev/rules.d/72-kallos-gamepad.rules"
 	else
 		warn "/etc/udev/rules.d/72-kallos-gamepad.rules not installed (no write access) — games read the real gamepad, past the overview"
-		note "sudo install -m644 $root/kosmos/data/udev/72-kallos-gamepad.rules /etc/udev/rules.d/"
+		note "sed 's|@BINDIR@|$prefix/bin|' $root/kosmos/data/udev/72-kallos-gamepad.rules | sudo tee /etc/udev/rules.d/72-kallos-gamepad.rules"
 	fi
 fi
 if want kallosd; then
