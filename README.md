@@ -145,6 +145,12 @@ edit you were in the middle of is the exact surprise this exists to prevent.
 `pull` reports them and carries on, because bringing in new code does not
 threaten them.
 
+Before that check, `push` refreshes every submodule's `Cargo.lock` and commits
+each one that changed, on its own (`Cargo.lock: kallos-lib's dependencies
+(+bitflags)`). Each submodule records kallos-lib's dependencies in its own
+lock, so one new dependency there changes all of them. When a submodule's
+`Cargo.toml` is modified, its lock is left for you to commit with it.
+
 When two machines have both pinned, the second one's `push` is rejected and
 says so; `pull` merges the two sets of pins — resolving any collision to the
 tips, which is what "work on latest main" means — and the next `push` lands.

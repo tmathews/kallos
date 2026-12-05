@@ -91,7 +91,8 @@ Commands
                 so; stops with an explanation if a rebase conflicts
   push          publish all work in one go: every submodule's commits, then one
                 commit here recording the new pins, with a message written from
-                those submodules' own logs. Refuses to run if anything is
+                those submodules' own logs. Commits each submodule's refreshed
+                Cargo.lock first. Refuses to run if anything else is
                 uncommitted or off main
   status        where everything is, and which of the above to run
   switch [<feature> [<submodule>...]]
@@ -392,7 +393,6 @@ sudo_up_front() {
 	[ "$DRY" = 0 ] && [ -t 0 ] || return 0
 	[ -z "${DESTDIR:-}" ] && [ ! -w "$PREFIX" ] || return 0
 	if ! sudo -n true 2>/dev/null; then
-		act "sudo now, so the run does not stop to ask later (copying into $PREFIX needs it)"
 		sudo -v || die "no sudo — the copy into $PREFIX needs it (or use --prefix=\$HOME/.local)"
 	fi
 	# -n: never prompt from the background. If the timestamp is gone anyway

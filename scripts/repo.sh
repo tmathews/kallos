@@ -667,9 +667,41 @@ push_feat() {
 	return 1
 }
 
+# Every submodule keeps its own Cargo.lock, and each one records kallos-lib's
+# dependencies. So a new dependency in kallos-lib changes a dozen lockfiles,
+# whenever each one is next built. Before publishing, push refreshes them all
+# (cargo metadata resolves without upgrading anything) and commits each changed
+# lock on its own. A repo whose Cargo.toml is modified is left alone, because
+# its lock then carries your edit and belongs in your commit.
+lock_names() {
+	git -C "$1" diff -U0 -- Cargo.lock |
+		sed -n 's/^\([+-]\)name = "\([^"]*\)"$/\1\2/p; s/^\([+-]\) "\([^" ]*\).*",$/\1\2/p' |
+		sort -u | paste -sd' '
+}
+commit_locks() {
+	command -v cargo >/dev/null || return 0
+	local m names msg
+	for m in "${mods[@]}"; do
+		[ -e "$m/.git" ] && [ -n "$(git -C "$m" ls-files Cargo.lock)" ] || continue
+		git -C "$m" diff --quiet HEAD -- Cargo.toml '**/Cargo.toml' || continue
+		if [ "${DRY:-0}" != 1 ]; then
+			( cd "$m" && { cargo metadata -q --format-version 1 --offline ||
+				cargo metadata -q --format-version 1; } >/dev/null 2>&1 ) || {
+				r_fail "$m" "cargo could not resolve Cargo.lock"; continue; }
+		fi
+		git -C "$m" diff --quiet HEAD -- Cargo.lock && continue
+		names=$(lock_names "$m")
+		msg="Cargo.lock: kallos-lib's dependencies${names:+ ($names)}"
+		if [ "${DRY:-0}" = 1 ]; then r_move "$m" "would commit $msg"; continue; fi
+		git -C "$m" commit -q -m "$msg" -- Cargo.lock && r_move "$m" "committed $msg"
+	done
+	[ "$bad" = 0 ]
+}
+
 cmd_push() {
 	hdr "push"
 	guard_branches || return 1
+	commit_locks || return 1
 	guard_clean || return 1
 
 	# 1. The submodules first, always. A pin is only clonable once the commit
