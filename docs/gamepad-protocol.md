@@ -504,9 +504,22 @@ not which way gravity points); the XML says so now. Checked by unit tests
 on made-up reports, then on the pad the same day: it works, at about 100
 readings a second while the pad is moved.
 
+A family's extra buttons (2026-12-05): the kernel reports the 8BitDo's
+back paddles and the two buttons beside its shoulders under codes that say
+nothing (`BTN_C`, `BTN_Z`, the first two `BTN_TRIGGER_HAPPY`), so
+`pad_model` names them for that family alone: `paddle_1` (PR), `paddle_2`
+(PL), and `left_extra` / `right_extra` (L4, R4), two buttons added to the
+protocol for the purpose. From the report's order as SDL reads it, and
+confirmed on the pad.
+
+Player lamps: nothing to light on the 8BitDo (the kernel exposes no LED
+for it, in either mode). A pad with a kernel driver of its own (the Switch
+Pro, a DualSense) has them under `/sys/class/leds`, root's to write; what
+that takes is to be looked at with such a pad connected.
+
 Not built: touchpads, lights, trigger rumble (in the XML, never
 announced); the Switch family's rumble and gyro; a device timestamp for
-motion; paddles the pad reports only on hidraw; player lamps and reassigning players; paddles and touchpad
+motion; player lamps and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
 through it. dromos still reads the device itself, so it sees the twin.
