@@ -575,6 +575,16 @@ none), and the Xbox protocol it speaks there has no motion and no battery.
 Those are that mode's limits, not gaps of ours; Bluetooth is the mode with
 everything.
 
+The 8BitDo 64 in its own D-input mode (2dc8:3019, the generic driver),
+recorded the same day: the general rules already fit it. A and B are the
+first two buttons, Minus is select (it exists here), Z and ZR come as the
+brake and gas axes (0 or 255, so analogue triggers that only ever read
+empty or full), and the C buttons come twice, as buttons of their own and
+as a second stick on Z/RZ thrown to its ends, which is the right stick as
+in the N64 layout. One thing was missing: its further centre button is its
+eighteenth (`BTN_TRIGGER_HAPPY2`), named `misc` for this pad alone. No
+kernel rumble in this mode.
+
 Switch 2 generation pads (the GameCube controller, 057e:2073): silent
 until a start-up sequence is sent over a vendor-specific USB interface
 (SDL's `SDL_hidapi_switch2.c` has it), so they need raw USB from kosmos and
