@@ -232,7 +232,10 @@ switch and Steam beside it are untested; Steam is blocked by #6wec and
   the setting turns, and the reader lets go of a pad whose node changed
   hands and takes it again the other way. `/run` is empty at boot, so pads
   start hidden.
-- Not carried by the twin: rumble, gyro, touchpads, LEDs.
+- Rumble crosses the twin where the real pad has the kernel's (evdev
+  force feedback): a game's effects on the twin run the real motors, and a
+  closing gate stops them. Not carried by the twin: gyro, touchpads, LEDs,
+  and rumble that only a pad's hidraw node offers.
 - Hidden along with the pads: the joystick-tagged nodes keyboards and
   macropads expose (libinput gets its devices from the seat, so nothing of
   ours minds). On another desktop on the same machine no app sees a pad
@@ -452,8 +455,22 @@ stick). The reader sends reports to the event loop only while a surface
 holds the pads. A headless kosmos has one gamepad, the one `kallosctl pad
 <word>` presses, so the test clients have a pad without a device.
 
-Not built: rumble, sensors, touchpads, lights, battery (in the XML, never
-announced); player lamps and reassigning players; paddles and touchpad
+Rumble (2026-12-05): `set_rumble` runs the grip motors of a pad that
+announces `rumble_info`, which is one with the kernel's evdev rumble that
+kosmos may write to — the 8BitDo on its dongle (xpad), not over Bluetooth,
+where rumble is in its own HID protocol. Honoured only for the surface
+holding the pad, stopped on leave and when the client's object goes, at
+most 5 s a request. One model for both routes
+(`kosmos_core::pad_rumble`): a surface's request and a game's effect on the
+twin both come to "the two motors at these strengths for this long", which
+the reader gives the device as one rumble effect it keeps there. Checked by
+unit tests and by a hand-run test through real uinput devices (a game's
+upload and play on a twin arrive at a stand-in pad, the gate stops them);
+and felt on the 8BitDo over its dongle the same day (over Bluetooth it
+announces none, as expected).
+
+Not built: sensors, touchpads, lights, battery, trigger rumble (in the
+XML, never announced); rumble over a pad's own HID protocol; player lamps and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
 through it. dromos still reads the device itself, so it sees the twin.
