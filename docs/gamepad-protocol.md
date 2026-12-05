@@ -595,6 +595,34 @@ has a `Connection` of its own. A pad's mode is deliberately not in the
 protocol: in another mode it is another device, and its description
 already says what a client needs.
 
+The suite's other apps on the protocol (2026-12-05):
+
+- dromos dropped its own evdev reader (`src/gamepad.rs`) for
+  `Platform::enable_pad`: the navigation kallos-lib makes of the pads, plus
+  Start from the raw events.
+- library had no pad support; a pad now drives its interface as the keys
+  it stands for (`gui/mod.rs`, `pad_key`): arrows, Return, Escape, Page Up
+  and Down on the shoulders, the menu key on X, space (pick) on Y. The keys
+  carry no text, so they type nothing in a field.
+- phylax takes the pads on its lock surface (#xy1z): directions move a
+  focus ring over the power row and accept presses it. A password is still
+  typed.
+
+All three build, and the rig checks that the lock screen holds the pads;
+none has been driven with a real pad yet.
+
+Telling a wireless adapter from a cable (2026-12-05), for the 8BitDo
+Ultimate 2. Looked at both ways: through its dongle and on its cable the
+pad is the same USB device in every attribute (2dc8:310b, the same product
+string, version, three interfaces, speed and power) but its serial number,
+which is the pad's own on the cable and the dongle's through the dongle —
+the serial the dongle also shows while idle, as 2dc8:6013. So the reader
+remembers every idle adapter's serial (`pad_hid::is_idle_adapter`; kept in
+`$XDG_STATE_HOME/kallos/pad-adapters`, since an adapter is only idle while
+its pad is off or on another link) and a pad that turns up with a known
+serial is `wireless_adapter`. The one blind spot: a dongle never yet seen
+idle is `usb` until it has been. Built; not yet seen to say so.
+
 Switch 2 generation pads (the GameCube controller, 057e:2073): silent
 until a start-up sequence is sent over a vendor-specific USB interface
 (SDL's `SDL_hidapi_switch2.c` has it), so they need raw USB from kosmos and
@@ -610,7 +638,7 @@ kernel's driver does not take; a device timestamp for a family's hidraw
 motion and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
-through it. dromos still reads the device itself, so it sees the twin.
+through it.
 
 The demo client is `tools/gamepad` (the `kallos-tools` repo, a submodule
 at `tools/`: test clients and demo apps, built by hand, never installed):

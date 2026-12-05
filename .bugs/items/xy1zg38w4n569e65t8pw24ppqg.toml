@@ -11,4 +11,9 @@ author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
 severity = 4
 state = "open"
 created_at = "2026-12-05T15:47:00.016569860Z"
-updated_at = "2026-12-05T15:47:00.016587893Z"
+updated_at = "2026-12-05T18:21:15.086995034Z"
+
+[[notes]]
+timestamp = "2026-12-05T18:21:15.086994112Z"
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+body = "2026-12-05: built. phylax enables the pads on its primary lock surface; directions move a focus ring among the power row's buttons (Interact's directional focus) and accept presses the one in the ring, revealing the ring first. The rig checks that the lock screen takes the pads. Not yet tried with a real pad on the lock or the login screen. A password is still typed: no on-screen keyboard, and the greeter has no user list to pick from."

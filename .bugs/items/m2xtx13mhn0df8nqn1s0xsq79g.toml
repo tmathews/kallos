@@ -1,0 +1,19 @@
+id = "m2xtx13mhn0df8nqn1s0xsq79g"
+kind = "todo"
+title = "[gamepad] Switch 2 generation pads: the GameCube controller (057e:2073) and its family"
+description = """
+Nintendo's Switch 2 era pads (the NSO GameCube controller 057e:2073 here; the Switch 2 Pro 2069 and Joy-Cons by SDL's list) send nothing until a start-up sequence is written to a vendor-specific USB interface (bulk endpoints, interface 1). Seen 2026-12-05: with the pad released its event node gave no events in 6 s and its stick axes read 0, not centre. kosmos announces it today with a wrong guess (13 buttons, 3 axes).
+
+What it takes:
+- the pad's raw USB node (/dev/bus/usb/…), root's: a udev line handing this family's to the seat group, as for the player lamps;
+- usbfs from kosmos (claim interface, bulk out/in) in plain Rust, no libusb;
+- the init sequence and report layout: SDL's src/joystick/hidapi/SDL_hidapi_switch2.c (vendored in jisho-warrior/vendor/sdl) has both; the HID descriptor shows report 0x0a with 21 buttons, four 12-bit axes (X, Y, Rx, Rz) and maker-specific bytes where the analogue triggers must be;
+- a family in kosmos/core/src/pad_hid.rs and its layout in pad_model.rs (note: vendor 057e does NOT mean hid-nintendo here, the generic driver has it, so the 'positional' rule must not apply);
+- then rumble, lamps, motion from the same reports.
+
+Needs the pad on hand and time to test (the user's call to do later). docs/gamepad-protocol.md has the finding."""
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+created_at = "2026-12-05T18:17:51.487985287Z"
+updated_at = "2026-12-05T18:17:51.488024762Z"

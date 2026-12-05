@@ -560,6 +560,11 @@ verify() {
 		grep -qF 'compositor reports the session locked' "$log" \
 			&& yes "power lock locked the session (compositor relay seen)" \
 			|| no "no session-locked relay after power lock"
+		# The gamepads are the lock screen's while it is up (its power row
+		# is driven with them), and no window's behind it.
+		grep -q "pad: .* -> the lock screen" "$log" \
+			&& yes "the lock screen holds the gamepads" \
+			|| no "the lock screen never took the gamepads"
 		# The accent takes the same road as ui_scale, from the daemon this
 		# time: kallosd pushes it to kosmos, kosmos tells the locker's
 		# surface. The locker holds no APPEARANCE subscription of its own.

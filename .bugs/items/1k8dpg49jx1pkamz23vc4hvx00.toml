@@ -1,0 +1,9 @@
+id = "1k8dpg49jx1pkamz23vc4hvx00"
+kind = "todo"
+title = "[gamepad] Hide a pad's kernel motion node from other programs"
+description = "A pad with a kernel driver of its own (Switch Pro, DualSense) has its accelerometer and gyroscope as a second event device, which udev classes as an accelerometer, not a joystick: 72-kallos-gamepad.rules leaves it readable, so a program can read a pad's motion past kosmos's gate. Motion alone presses nothing; low priority (the user's call, 2026-12-05). To do it: match the node in the rule (ID_INPUT_ACCELEROMETER with a joystick sibling under the same HID device) and let kosmos open it through the seat, which the reader already does when it may not open it itself."
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+severity = 5
+state = "open"
+created_at = "2026-12-05T18:17:51.491227644Z"
+updated_at = "2026-12-05T18:17:51.491242653Z"
