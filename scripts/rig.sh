@@ -437,6 +437,15 @@ verify() {
 			no "the overview did not take and return the pad and the keyboard"
 			sed 's/^/       /' "$R/pad-ov.txt"
 		fi
+		# The player numbers are the compositor's: the daemon lists what it
+		# was told, and relays a renumbering.
+		ctl pad player 1 3 >/dev/null; sleep 0.3
+		if ctl pad list 2>&1 | grep -q '^player 3  kallosctl pad$' && ! ctl pad player 1 2 >/dev/null 2>&1; then
+			yes "kallosctl pad lists the gamepad, renumbers its player, and refuses a player nobody is"
+		else
+			no "kallosctl pad list / player did not renumber the gamepad"
+			ctl pad list 2>&1 | sed 's/^/       /'
+		fi
 		ctl pad home >/dev/null; sleep 2
 		grep -q "pad: .* -> layer 'hajime'" "$log" \
 			&& yes "a Home tap opens the overlay, and the overlay holds the pad" \

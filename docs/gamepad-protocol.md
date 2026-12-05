@@ -543,6 +543,16 @@ lamp rule needs the pad plugged in after it is loaded: then the four
 `brightness` files are `root:seat`, group-writable, and kosmos is no longer
 refused. As player 2 the pad shows lamps one and two.
 
+Reassigning players (2026-12-05): `kallosctl pad player <from> <to>` makes
+the pad that is player `from` player `to`, and a pad that was `to` takes
+`from`. kallosd relays it (`KIPC_PAD` with `PLAYER_FROM`/`PLAYER_TO` in
+place of an action) and kosmos renumbers, tells every client (`player`) and
+relights the pads' lamps. kosmos tells the daemon the roster as pads come,
+go and are renumbered (a `PAD` command, `roster` then a line per pad), so
+`kallosctl pad list` prints it and a player nobody is can be refused.
+Nothing is remembered once a pad is unplugged. Checked in the rig with the
+injected pad; not yet with two real pads and their lamps.
+
 More paddles (a pad with four on the back): the protocol has `paddle_1` to
 `paddle_4` for them, and a mapping is added per family when such a pad is
 here to press, not guessed: a wrong mapping is worse than none.
@@ -550,7 +560,7 @@ here to press, not guessed: a wrong mapping is worse than none.
 Not built: touchpads, lights, trigger rumble (in the XML, never
 announced); the Switch family over Bluetooth, and Switch-mode pads the
 kernel's driver does not take; a device timestamp for a family's hidraw
-motion; reassigning players and reassigning players; paddles and touchpad
+motion and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
 through it. dromos still reads the device itself, so it sees the twin.
