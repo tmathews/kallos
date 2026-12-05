@@ -512,14 +512,45 @@ nothing (`BTN_C`, `BTN_Z`, the first two `BTN_TRIGGER_HAPPY`), so
 protocol for the purpose. From the report's order as SDL reads it, and
 confirmed on the pad.
 
-Player lamps: nothing to light on the 8BitDo (the kernel exposes no LED
-for it, in either mode). A pad with a kernel driver of its own (the Switch
-Pro, a DualSense) has them under `/sys/class/leds`, root's to write; what
-that takes is to be looked at with such a pad connected.
+What the kernel already does for a pad (2026-12-05, looked at with a
+Switch Pro Controller on USB, driver `nintendo`): a pad whose driver knows
+it needs none of our HID code, only reading what the kernel keeps beside
+its event node, under the same HID device in sysfs.
+
+- Rumble: the kernel's, as on the dongle.
+- Motion: a second event device ("… (IMU)", the accelerometer property),
+  the accelerometer on `ABS_X..Z` and the gyroscope on `ABS_RX..RZ`, each
+  axis's resolution saying its unit (4096 counts to a g, 14247 to a degree
+  a second), about 225 reports a second. `pad_model::Imu` converts;
+  Nintendo's driver keeps the pad's own axes ((-y, z, -x) of ours, as SDL
+  corrects them), Sony's gives ours. Readings carry the kernel's time for
+  the report. It is used in preference to a family's hidraw reports.
+- Battery: the power-supply class (`capacity`, or `capacity_level`'s word
+  for it), looked at every 30 s.
+- Player lamps: the LED class, `…:player-1` to `-4`, root's to write. The
+  udev rule hands their `brightness` to the `seat` group, and the reader
+  lights lamps one to n for player n when kosmos gives the number.
+- The capture button (`BTN_Z` from that driver) is `misc`.
+
+The motion node is not hidden from apps (it is not a joystick to udev), so
+a program can still read a pad's motion past kosmos; the twin carries none.
+Nothing to light on the 8BitDo: the kernel exposes no LED for it.
+
+Built with the pad connected and confirmed on it the same day, but for
+rumble, which the demo could not ask for: it drove the motors from the
+trigger axes, and this pad's triggers are buttons (fixed in the demo). The
+lamp rule needs the pad plugged in after it is loaded: then the four
+`brightness` files are `root:seat`, group-writable, and kosmos is no longer
+refused. As player 2 the pad shows lamps one and two.
+
+More paddles (a pad with four on the back): the protocol has `paddle_1` to
+`paddle_4` for them, and a mapping is added per family when such a pad is
+here to press, not guessed: a wrong mapping is worse than none.
 
 Not built: touchpads, lights, trigger rumble (in the XML, never
-announced); the Switch family's rumble and gyro; a device timestamp for
-motion; player lamps and reassigning players; paddles and touchpad
+announced); the Switch family over Bluetooth, and Switch-mode pads the
+kernel's driver does not take; a device timestamp for a family's hidraw
+motion; reassigning players and reassigning players; paddles and touchpad
 click (no mapping yet); a mapping database for pads the heuristics get
 wrong. kosmos's own `Logic` still reads evdev beside the model rather than
 through it. dromos still reads the device itself, so it sees the twin.
