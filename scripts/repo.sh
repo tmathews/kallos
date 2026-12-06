@@ -58,9 +58,11 @@ cd "$(dirname "$0")/.."
 root="$PWD"
 . "$root/scripts/lib/out.sh"
 
-# The thirteen. kbrowser has no remote yet, so it stays a plain sibling clone,
+# Every submodule .gitmodules lists, in its order, so that adding one there is
+# the only step. kbrowser has no remote yet, so it stays a plain sibling clone,
 # ignored by the root (see .gitignore).
-mods=(kosmos kallos-lib kallosd kallosctl hajime yggdrasil torrential renzoku phylax library techne sentinel dromos)
+mapfile -t mods < <(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | cut -d' ' -f2-)
+[ "${#mods[@]}" -gt 0 ] || { echo "repo.sh: no submodules in .gitmodules" >&2; exit 1; }
 
 # One row per submodule. These shadow nothing in lib/out.sh: the plain labels
 # there take a message, these take a name and a detail, so they get their own
