@@ -15,6 +15,11 @@
 #   ./dev switch    move the tree onto a feature branch, or back to main
 #   ./dev land      merge the feature into main everywhere, in one commit
 #
+# and one for a machine that only RUNS Kallos, or for getting back after a
+# history rewrite:
+#
+#   ./dev reset     throw away everything local; match what is published
+#
 # `install` is the whole machine, not just a file copy: system packages, the
 # network stack, the submodules, the build, the binaries, the login screen and
 # the boot configuration. Every one of those is CHECKED first and only then
@@ -111,6 +116,19 @@ Commands
   sync          put the submodules back on the pins this repo records — the
                 combination known to work together, as opposed to the tips.
                 What to reach for when a pull brought in something broken
+  reset [--latest] [--clean]
+                DESTRUCTIVE, and the only command here that is. Throw away
+                every local commit, branch and edit, drop submodules that are
+                no longer part of the tree, and match what is published: this
+                repo's origin/main and the pins it records. The normal update
+                for a machine that only runs Kallos and never writes code, and
+                the way back on any machine after a history rewrite — which
+                `pull` cannot do, because there is nothing to rebase onto.
+                Shows what it will destroy and asks before doing any of it;
+                --yes answers for an unattended machine. Ignored files, and so
+                your build outputs, survive — add --clean to sweep untracked
+                files too, or --latest to take each submodule's tip instead of
+                its pin
 
 Flags
   -n, --dry-run check everything and change nothing — what `doctor` used to be.
@@ -175,6 +193,11 @@ while [ $# -gt 0 ]; do
 		-n|--dry-run) DRY=1 ;;
 		-h|--help)   usage; exit 0 ;;
 		debug|release) CFG="$1" ;;
+		# Flags the repo engine owns rather than this script: passed through
+		# untouched. `sync --latest` has been documented in scripts/repo.sh all
+		# along and rejected right here, because the catch-all below sees a dash
+		# and gives up before the subcommand gets a say.
+		--latest|--keep-ahead|--clean) args+=("$1") ;;
 		-*) err "unknown flag: $1 (try --help)"; exit 2 ;;
 		*)  if [ -z "$sub" ]; then sub="$1"; else args+=("$1"); fi ;;
 	esac
@@ -552,6 +575,7 @@ case "$sub" in
 	push)    "$root/scripts/repo.sh" push ;;
 	status)  "$root/scripts/repo.sh" status ;;
 	sync)    "$root/scripts/repo.sh" sync "${args[@]+"${args[@]}"}" ;;
+	reset)   "$root/scripts/repo.sh" reset "${args[@]+"${args[@]}"}" ;;
 	switch)  "$root/scripts/repo.sh" switch "${args[@]+"${args[@]}"}" ;;
 	land)    "$root/scripts/repo.sh" land ;;
 	help)    usage ;;

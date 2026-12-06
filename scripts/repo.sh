@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The repo engine: everything that moves a submodule's HEAD, publishes it, or
-# reports on where it is. Backs `./dev status`, `./dev pull`, `./dev push` and
-# the `sync` step inside `./dev install`.
+# reports on where it is. Backs `./dev status`, `./dev pull`, `./dev push`,
+# `./dev reset` and the `sync` step inside `./dev install`.
 #
 # THE MODEL, in one paragraph. This tree is a superproject: ten submodules and
 # a recorded commit ("pin") for each. Day to day there are exactly two verbs.
@@ -29,6 +29,12 @@
 #      `--force` and `--remote --merge` are the only ways to lose work in a
 #      superproject and neither appears here.
 #
+#      `reset` is the one exception, and it is an exception to all three: its
+#      entire job is to discard local work, so every guard below would stop it
+#      from doing the thing it is for. It is a separate verb, it says what it
+#      will destroy, and it asks — and that is where its safety lives, not in
+#      the rules. Read it as deliberate, not as a leak.
+#
 #   2. A submodule on any branch but the one it should be on — the feature if
 #      it is in it, main otherwise — stops the run. Not a warning you can
 #      scroll past: pull, push and land all refuse to touch the tree until it
@@ -39,7 +45,7 @@
 #      edit you were in the middle of is the exact surprise this tool exists to
 #      prevent.
 #
-# Usage: scripts/repo.sh <status|pull|push|sync|switch|land> [args]
+# Usage: scripts/repo.sh <status|pull|push|sync|reset|switch|land> [args]
 #   status              a table plus what to do next; fetches, changes nothing
 #   pull                every submodule to its origin/main, root to its own
 #   push                publish submodules, pin them, commit, push the root
@@ -47,12 +53,18 @@
 #                       move each submodule to its recorded pin; --keep-ahead
 #                       (what `./dev install` runs) leaves one that is published
 #                       and ahead of its pin where it is
+#   reset [--latest] [--clean]
+#                       DESTRUCTIVE. Discard everything local and match the
+#                       published tree. The way back after a history rewrite,
+#                       and the normal update for a machine that only runs
+#                       Kallos. Asks first unless YES=1
 #   switch [<feature> [<submodule>...]]
 #                       move the tree to a feature (or `main`); naming
 #                       submodules starts the feature in them. No args lists
 #   land                merge the current feature into main everywhere
 # Env:
 #   DRY=1               report what would happen; touch nothing
+#   YES=1               answer the reset prompt yes; for unattended machines
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
@@ -61,8 +73,20 @@ root="$PWD"
 # Every submodule .gitmodules lists, in its order, so that adding one there is
 # the only step. kbrowser has no remote yet, so it stays a plain sibling clone,
 # ignored by the root (see .gitignore).
-mapfile -t mods < <(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | cut -d' ' -f2-)
-[ "${#mods[@]}" -gt 0 ] || { echo "repo.sh: no submodules in .gitmodules" >&2; exit 1; }
+#
+# Read through a function because `reset` moves the root mid-run, and BOTH the
+# submodule set and the current feature are content of the commit it moves to:
+# everything derived from them is stale the moment it lands. A `pull` once
+# listed thirteen submodules and then failed on a fourteenth for exactly this
+# reason — the list was read before the root fast-forwarded past the commit
+# that added it. Anything that moves the root calls this afterwards.
+reload_modules() {
+	mapfile -t mods < <(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | cut -d' ' -f2-)
+	[ "${#mods[@]}" -gt 0 ] || { echo "repo.sh: no submodules in .gitmodules" >&2; exit 1; }
+	# The root's branch IS the current feature; see ---- features ---- below.
+	feat=$(git symbolic-ref -q --short HEAD 2>/dev/null || echo main)
+}
+reload_modules
 
 # One row per submodule. These shadow nothing in lib/out.sh: the plain labels
 # there take a message, these take a name and a detail, so they get their own
@@ -72,6 +96,10 @@ r_ok()   { row_grn OK   "$1" "${2-}"; }
 r_move() { row_grn MOVE "$1" "${2-}"; }
 r_skip() { row_ylw SKIP "$1" "${2-}"; bad=$((bad + 1)); }
 r_fail() { row_red FAIL "$1" "${2-}"; bad=$((bad + 1)); }
+# Your attention, not your alarm, and NOT a count against the run: `reset`
+# describes what it is about to destroy before it asks, and a preview that
+# returned non-zero for having something to say would fail every real reset.
+r_warn() { row_ylw WARN "$1" "${2-}"; }
 ylw="$_ylw"; dim="$_dim"; off="$_off"
 bad=0
 
@@ -133,6 +161,21 @@ fetch() {
 	return 1
 }
 
+# Fetch for `reset`: prune dead branches AND dead tags, and accept updates that
+# do not fast-forward. After a history rewrite a plain fetch leaves tags
+# pointing at commits the remote no longer has and declines to move any ref
+# that stopped descending from its old value — so the "latest" it reports is
+# the tree from before the rewrite. Only reset wants this; every other verb
+# wants the fetch above, which cannot quietly rewrite local refs.
+fetch_hard() {
+	local out
+	out=$(git -C "$1" fetch --prune --prune-tags --tags --force --quiet "$2" 2>&1 >/dev/null) &&
+		{ fetch_err=""; return 0; }
+	fetch_err=$(printf '%s\n' "$out" | sed -n '/./{s/^fatal: //;p;q}')
+	fetch_err=${fetch_err:-git fetch failed}
+	return 1
+}
+
 # The remote has no main at all: a repo created on GitHub and never pushed to.
 # Only meaningful straight after a successful fetch, which prunes the ref.
 no_main()   { ! git -C "$1" rev-parse --verify -q "$2/main" >/dev/null; }
@@ -184,8 +227,9 @@ root_remote() { git remote get-url origin >/dev/null 2>&1 && echo origin || retu
 # ---- features -------------------------------------------------------------
 # The root's branch IS the current feature; main is the absence of one. A
 # detached root (mid-rebase, or checked out by hand) counts as main, which makes
-# every guard below behave exactly as it did before features existed.
-feat=$(git symbolic-ref -q --short HEAD 2>/dev/null || echo main)
+# every guard below behave exactly as it did before features existed. $feat is
+# set by reload_modules above, alongside the submodule list, because a verb that
+# moves the root invalidates the two of them together.
 
 # Whether a submodule has branch $2, here or on its remote. Its remote ref only
 # counts after a fetch — which is why every verb that asks fetches first.
@@ -1034,6 +1078,282 @@ cmd_sync() {
 	return $((bad > 0))
 }
 
+# ---- reset ----------------------------------------------------------------
+# THE DOCUMENTED EXCEPTION TO RULE 1. Every other verb in this file exists to
+# protect local work; this one exists to destroy it. It answers exactly one
+# question — "this machine authors nothing, make it match the published tree" —
+# and it is the only way back after a history rewrite, which leaves `pull` with
+# nothing useful to do: rebasing a hundred orphaned commits onto their own
+# rewritten replacements does not terminate in anything you want.
+#
+# The published tree is the root's origin/main PLUS the pins it records. That
+# pair is self-consistent by construction, which is why reset goes to the pins
+# and not the tips: the pins are the combination this repo says works together,
+# and they are what `./dev install` reads. `--latest` asks for the tips instead.
+#
+# DISCARDS: local commits, local branches, uncommitted changes, and submodules
+# .gitmodules no longer lists. KEEPS: ignored files, so a reset costs a rebuild
+# of what actually changed instead of a rebuild of everything — which is the
+# whole reason this exists rather than `rm -rf && git clone`. `--clean` takes
+# untracked-but-not-ignored files too.
+#
+# It always lands on main. A feature branch is unpublished by definition, so
+# "match the published tree" cannot mean anything else.
+
+# Local commits whose SUBJECT appears nowhere upstream. After a rewrite every
+# local commit is unpushed BY HASH while its content is already published, so a
+# hash count alone would condemn a safe reset and wave a dangerous one through.
+# Comparing subjects is the check that established, by hand, that the 136
+# commits one rewrite orphaned here were every one of them already upstream.
+novel_of() {
+	local d=$1 up=$2
+	comm -23 <(git -C "$d" log --format='%s' "$up..HEAD" 2>/dev/null | sort -u) \
+	         <(git -C "$d" log --format='%s' "$up" 2>/dev/null | sort -u) | grep -c . || true
+}
+
+# Local branches other than main, counted for the preview and deleted for real
+# by prune_branches. -D rather than -d when the time comes: "is it merged?" is
+# not answerable once the history it would be measured against has been
+# replaced, and a reset that stopped on an unmergeable leftover would be a
+# reset that cannot run after the rewrite it is for.
+extra_branches() {
+	git -C "$1" for-each-ref --format='%(refname:short)' refs/heads |
+		grep -vx main | grep -c . || true
+}
+
+# Called straight AFTER the row for the repo it is pruning, never before: the
+# note() it prints is a continuation of that row, and out.sh's one rule for a
+# continuation is that it reads as one with the line above it.
+prune_branches() {
+	local d=$1 b n=0
+	while read -r b; do
+		[ -n "$b" ] || continue
+		git -C "$d" branch -q -D "$b" >/dev/null 2>&1 && n=$((n + 1)) || true
+	done < <(git -C "$d" for-each-ref --format='%(refname:short)' refs/heads | grep -vx main || true)
+	[ "$n" = 0 ] || note "deleted $n local branch$([ "$n" = 1 ] || echo es)"
+}
+
+# One row saying what reset is about to take from one repo, and nothing else:
+# this runs before the prompt, so it must not write. Adds to $novel, the count
+# of commits whose content was found nowhere upstream — the only loss a remote
+# cannot undo, and so the only reason to hesitate.
+novel=0
+preview_one() {
+	local d=$1 label=$2 up=$3 ahead n brs dirty="" det=()
+	ahead=$(count "$d" "$up..HEAD")
+	if [ "$d" = . ]; then
+		# The root's gitlinks drift between every pull and push; that is not
+		# work, and calling it work here would make every preview shout.
+		[ -z "$(root_own_changes)" ] || dirty="uncommitted changes"
+	else
+		is_dirty "$d" && dirty="uncommitted changes"
+	fi
+	brs=$(extra_branches "$d")
+	[ "$ahead" = 0 ] || det+=("$(plural "$ahead" commit)")
+	[ -z "$dirty" ] || det+=("$dirty")
+	[ "$brs" = 0 ] || det+=("$brs local branch$([ "$brs" = 1 ] || echo es)")
+
+	if [ "${#det[@]}" -eq 0 ]; then
+		r_ok "$label" "${dim}nothing to discard${off}"
+		return
+	fi
+	local joined; joined=$(IFS=,; echo "${det[*]}"); joined=${joined//,/, }
+
+	n=0
+	[ "$ahead" = 0 ] || n=$(novel_of "$d" "$up")
+	if [ "$n" = 0 ]; then
+		# Commits here, but every subject already upstream: rewrite debris.
+		if [ "$ahead" = 0 ]; then
+			r_move "$label" "$joined"
+		else
+			r_move "$label" "$joined ${dim}(all already upstream)${off}"
+		fi
+	else
+		novel=$((novel + n))
+		r_warn "$label" "$joined ${ylw}— $n found nowhere upstream${off}"
+		git -C "$d" log --format='%s' "$up..HEAD" 2>/dev/null | head -3 |
+			while read -r s; do note "  $s"; done
+	fi
+}
+
+# Submodules .gitmodules no longer lists. Nothing else in this file can see
+# them: every loop runs over $mods and skips what is not in it, so a directory
+# that drops out of .gitmodules goes invisible to status, pull and push while
+# still sitting on disk with its own .git and its own remote. Pruning it is
+# reset's job alone, and a cleanup before going public is exactly when it
+# happens — including as half of a rename, which `git submodule sync` does not
+# handle because the old path is not a path it is told about any more.
+prune_removed() {
+	local gd keys k name wt p
+	gd=$(git rev-parse --git-dir)
+	mapfile -t keys < <(git config --local --name-only --get-regexp '^submodule\..*\.url$' 2>/dev/null || true)
+	for k in "${keys[@]+"${keys[@]}"}"; do
+		name=${k#submodule.}; name=${name%.url}
+		git config -f .gitmodules --get "submodule.$name.path" >/dev/null 2>&1 && continue
+		# core.worktree is relative to the module dir and is how git itself
+		# finds the checkout, so it survives a path that no longer appears in
+		# any tracked file. The name is only a fallback.
+		wt=$(git config --file "$gd/modules/$name/config" core.worktree 2>/dev/null || true)
+		p=$name
+		[ -z "$wt" ] || p=$(realpath -m --relative-to="$root" "$gd/modules/$name/$wt" 2>/dev/null || echo "$name")
+		# A computed path is about to be handed to rm -rf. It must name
+		# something inside the tree and must not be the tree itself.
+		case "$p" in
+			""|.|..|/*|../*|*/../*|*/..)
+				r_warn "$name" "no longer a submodule, but path '$p' looks wrong — left alone"
+				continue ;;
+		esac
+		if [ "${DRY:-0}" = 1 ]; then r_move "$p" "would remove — no longer a submodule"; continue; fi
+		git submodule deinit -f -- "$p" >/dev/null 2>&1 || true
+		git config --local --remove-section "submodule.$name" >/dev/null 2>&1 || true
+		rm -rf -- "$root/$p" "$gd/modules/$name"
+		r_move "$p" "removed — no longer a submodule"
+	done
+}
+
+reset_one() {
+	local m=$1 mode=$2 clean=$3 rem target head
+	if [ ! -e "$m/.git" ]; then
+		if [ "${DRY:-0}" = 1 ]; then r_move "$m" "would clone"; return; fi
+		# Rule 1's one legitimate use: materialize a directory that is absent.
+		git submodule update --init -- "$m" >/dev/null 2>&1 ||
+			{ r_fail "$m" "clone failed"; return; }
+	fi
+	rem=$(remote_of "$m") || { r_fail "$m" "no usable remote — add one named 'origin'"; return; }
+	[ -n "${fetched[$m]:-}" ] || fetch_hard "$m" "$rem" || true
+	# --verify so an unborn HEAD comes back empty rather than as the string
+	# "HEAD", which is what plain rev-parse echoes back when it cannot resolve.
+	head=$(git -C "$m" rev-parse --verify -q HEAD 2>/dev/null || echo "")
+
+	if [ "$mode" = latest ]; then
+		no_main "$m" "$rem" && { r_fail "$m" "no $rem/main to reset to${fetch_err:+ — $fetch_err}"; return; }
+		target=$(sha "$m" "$rem/main")
+	else
+		target=$(pinned_of "$m")
+		[ -n "$target" ] || { r_skip "$m" "no pin recorded yet — run ./dev push"; return; }
+		# A pin already on this machine needs no network, so an offline reset
+		# still works. Only a pin we would have had to download is a failure —
+		# which is what a pin pushed from a machine that never pushed the
+		# submodule itself looks like from here.
+		git -C "$m" cat-file -e "$target^{commit}" 2>/dev/null ||
+			{ r_fail "$m" "pin ${target:0:8} is on neither this machine nor $rem${fetch_err:+ — $fetch_err}"; return; }
+	fi
+
+	# What to call where it is coming from. An unborn HEAD has no sha to show.
+	local from; from=${head:-unborn}; from=${from:0:8}
+
+	if [ "${DRY:-0}" = 1 ]; then
+		if [ "$head" = "$target" ]; then r_ok "$m" "${dim}${target:0:8}${off}"
+		else r_move "$m" "would reset ${dim}$from -> ${target:0:8}${off}"
+		fi
+		return
+	fi
+
+	# --force, and checkout -B rather than switch -C: this has to work from a
+	# detached HEAD, from a feature branch, from a dirty worktree, and from the
+	# unborn `master` that cloning a then-empty remote leaves behind — a state
+	# that survives the remote being published and that stops every other verb
+	# in this file before it reaches the work.
+	git -C "$m" checkout -q --force -B main "$target" 2>/dev/null ||
+		{ r_fail "$m" "could not check out ${target:0:8}"; return; }
+	if [ "$head" = "$target" ]; then
+		r_ok "$m" "${dim}${target:0:8}${off}"
+	else
+		r_move "$m" "${dim}$from -> ${target:0:8}${off}"
+	fi
+	prune_branches "$m"
+	fix_upstream "$m" "$rem"
+	[ "$clean" = 0 ] || git -C "$m" clean -qfd || true
+}
+
+cmd_reset() {
+	local mode=pin clean=0 a dry="" rrem rhead rtarget m
+	for a in "$@"; do
+		case "$a" in
+			--latest) mode=latest ;;
+			--clean)  clean=1 ;;
+			*) err "reset: unknown flag: $a"; return 2 ;;
+		esac
+	done
+	[ "${DRY:-0}" = 1 ] && dry=" (dry run)"
+	declare -A fetched=()
+
+	hdr "reset — discard local work, match the published tree$dry"
+	rrem=$(root_remote) || { r_fail "(root)" "no remote named 'origin' — nothing to reset to"; return 1; }
+	fetch_hard . "$rrem" || { r_fail "(root)" "fetch failed — $fetch_err"; return 1; }
+	no_main . "$rrem" && { r_fail "(root)" "$rrem has no main"; return 1; }
+
+	# 1. Look, and say so, while everything is still recoverable. The fetches
+	#    happen here so the counts below are measured against real refs; the
+	#    per-submodule pass is told not to repeat them.
+	for m in "${mods[@]}"; do
+		[ -e "$m/.git" ] || continue
+		local rem; rem=$(remote_of "$m") || continue
+		fetch_hard "$m" "$rem" >/dev/null 2>&1 && fetched[$m]=1 || true
+	done
+
+	sec "what this will discard"
+	preview_one . "(root)" "$rrem/main"
+	for m in "${mods[@]}"; do
+		if [ ! -e "$m/.git" ]; then r_ok "$m" "${dim}not cloned yet${off}"; continue; fi
+		local rm2; rm2=$(remote_of "$m") || { r_warn "$m" "no usable remote"; continue; }
+		if no_main "$m" "$rm2"; then r_warn "$m" "$rm2 has no main — nothing to measure against"; continue; fi
+		preview_one "$m" "$m" "$rm2/main"
+	done
+
+	if [ "${DRY:-0}" = 1 ]; then
+		sec "what it would then do"
+		rhead=$(sha .); rtarget=$(sha . "$rrem/main")
+		[ "$rhead" = "$rtarget" ] && r_ok "(root)" "${dim}${rtarget:0:8}${off}" ||
+			r_move "(root)" "would reset ${dim}${rhead:0:8} -> ${rtarget:0:8}${off}"
+		note "the submodule list below is the one on disk now; resetting the root may change it"
+		prune_removed
+		for m in "${mods[@]}"; do reset_one "$m" "$mode" "$clean"; done
+		act "dry run — nothing was changed"
+		return 0
+	fi
+
+	# 2. Ask. The prompt IS the guard. An unpushed commit is the one thing a
+	#    remote cannot give back, but refusing on it would refuse every reset
+	#    after a rewrite, when every local commit is unpushed by hash. So: say
+	#    what is at stake, say it louder when the content is genuinely unique
+	#    to this machine, and let the answer decide.
+	if [ "$novel" -gt 0 ]; then
+		act "$(plural "$novel" commit) here and nowhere else — reset will destroy $([ "$novel" = 1 ] && echo it || echo them)"
+		note "if $([ "$novel" = 1 ] && echo it matters || echo they matter), publish first: ./dev push"
+	fi
+	if [ "${YES:-0}" != 1 ]; then
+		[ -t 0 ] || { r_fail "(root)" "needs a terminal to confirm — re-run with --yes"; return 1; }
+		read -r -p "   Discard all of the above and match $rrem/main? [y/N] " a
+		case "$a" in [yY]*) ;; *) act "nothing was changed"; return 1 ;; esac
+	fi
+
+	# 3. The root. --force because a dirty tree must not stop this, and -B
+	#    because the rewrite may have deleted the branch being stood on.
+	sec "resetting"
+	rhead=$(sha .); rtarget=$(sha . "$rrem/main")
+	git checkout -q --force -B main "$rrem/main" 2>/dev/null ||
+		{ r_fail "(root)" "could not move to $rrem/main"; return 1; }
+	[ "$rhead" = "$rtarget" ] && r_ok "(root)" "${dim}${rtarget:0:8}${off}" ||
+		r_move "(root)" "${dim}${rhead:0:8} -> ${rtarget:0:8}${off}"
+	prune_branches .
+	[ "$clean" = 0 ] || git clean -qfd || true
+
+	# 4. The submodule set and the feature are content of what just landed.
+	reload_modules
+	git submodule sync --quiet >/dev/null 2>&1 || true
+	prune_removed
+	for m in "${mods[@]}"; do reset_one "$m" "$mode" "$clean"; done
+
+	if [ "$bad" -eq 0 ]; then
+		act "reset — the tree matches $rrem/main and the $([ "$mode" = latest ] && echo "tips" || echo "pins") it records"
+		note "run ./dev install to build it"
+	else
+		act "attention needed in $(plural "$bad" repo) — see above"
+	fi
+	return $((bad > 0))
+}
+
 # ---- switch ---------------------------------------------------------------
 # Move the whole tree to a feature, or back to main. A submodule goes to the
 # feature's branch if it has one and to main if it does not; naming submodules
@@ -1315,7 +1635,8 @@ case "${1-}" in
 	pull)   shift; cmd_pull "$@" ;;
 	push)   shift; cmd_push "$@" ;;
 	sync)   shift; cmd_sync "$@" ;;
+	reset)  shift; cmd_reset "$@" ;;
 	switch) shift; cmd_switch "$@" ;;
 	land)   shift; cmd_land "$@" ;;
-	*) err "usage: scripts/repo.sh <status|pull|push|sync|switch|land>"; exit 2 ;;
+	*) err "usage: scripts/repo.sh <status|pull|push|sync|reset|switch|land>"; exit 2 ;;
 esac
