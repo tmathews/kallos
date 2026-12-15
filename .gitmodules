@@ -54,3 +54,7 @@
 	path = tools
 	url = git@github.com:tmathews/kallos-tools.git
 	branch = main
+[submodule "protocols"]
+	path = protocols
+	url = git@github.com:tmathews/kallos-protocols.git
+	branch = main

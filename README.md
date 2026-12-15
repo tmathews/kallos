@@ -91,6 +91,7 @@ binaries declare `kallos = { path = "../kallos-lib" }`.
 | `hajime/` | the overlay |
 | `phylax/` | the locker and greeter |
 | `kallos-lib/` | the `kallos` crate the Rust binaries share |
+| `protocols/` | the protocols Kallos defines (repo `kallos-protocols`); kosmos and kallos-lib build from it, outside projects vendor it |
 | `yggdrasil/` `torrential/` `renzoku/` | apps — opt-in, `--apps` |
 | `library/` | the media library and launcher (working name; repo `bunko`) — opt-in, `--apps` |
 | `techne/` | the drawing app — opt-in, `--apps` |
