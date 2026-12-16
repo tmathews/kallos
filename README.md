@@ -19,8 +19,8 @@ the machine — in the order they depend on each other:
 | | |
 |---|---|
 | **submodules** | every component checked out at the commit this repo records |
-| **packages** | pacman's list, then muon built from source (it isn't packaged on Arch; it builds kosmos's C test clients) |
-| **build** | cargo for every binary, then muon for kosmos's test clients |
+| **packages** | pacman's list |
+| **build** | cargo for every binary (kosmos's test clients only with `--test-clients`) |
 | **binaries** | copied into `/usr/local` |
 | **network** | networkd, resolved, iwd, DHCP, and the `resolv.conf` stub symlink |
 | **login screen** | greetd + phylax, and this machine's GPU into the initramfs |
@@ -85,7 +85,7 @@ binaries declare `kallos = { path = "../kallos-lib" }`.
 
 | | |
 |---|---|
-| `kosmos/` | the compositor (its own cargo workspace, plus C test clients under muon). Binary: `kosmos` |
+| `kosmos/` | the compositor (its own cargo workspace, with its test clients). Binary: `kosmos` |
 | `kallosd/` | the session daemon and session root |
 | `kallosctl/` | the control CLI |
 | `hajime/` | the overlay |
@@ -234,8 +234,8 @@ Typing any of them still tells you where it went. To run one on its own, or to
 undo one, go straight to the script: they are all independently runnable and
 always will be.
 
-Useful flags: `-n`/`--dry-run`, `--yes`, `--apps`, `--debug`/`--release`,
-`--prefix=P`, `--no-deps`. `./dev --help` has the rest.
+Useful flags: `-n`/`--dry-run`, `--yes`, `--apps`, `--test-clients`,
+`--debug`/`--release`, `--prefix=P`, `--no-deps`. `./dev --help` has the rest.
 
 A user prefix needs no sudo:
 
@@ -250,9 +250,9 @@ independently runnable, and running them directly is the normal way to iterate.
 
 | | |
 |---|---|
-| `scripts/deps.sh` | the Arch package list, muon (for the test clients), and the group/seat checklist |
+| `scripts/deps.sh` | the Arch package list and the group/seat checklist |
 | `scripts/repo.sh` | the submodule engine behind `pull`/`push`/`status`/`sync` |
-| `scripts/build.sh` | cargo for every binary (kosmos through its own build script, which also runs muon for its C test clients) |
+| `scripts/build.sh` | cargo for every binary (kosmos through its own build script, which also builds its test clients) |
 | `scripts/install.sh` | copies the binaries into `$PREFIX`; never builds. The *binaries* step, not the `install` command |
 | `scripts/session.sh` | the login screen and the boot GPU — checks, then asks |
 | `scripts/boot.sh` | kernel flags, the GPU into the initramfs, loader timeout; `initramfs` alone, and `revert` |

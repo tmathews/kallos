@@ -10,8 +10,8 @@
 #   kosmos     the compositor (./kosmos, its own cargo workspace)
 #
 # kosmos is built by delegating to kosmos/scripts/build.sh, which owns the
-# Smithay checkout + patches and the muon build of its C test clients — there
-# is no second copy of that knowledge here. KWM_SRC relocates it.
+# Smithay checkout + patches and the build of its test clients — there is no
+# second copy of that knowledge here. KWM_SRC relocates it.
 #
 # Everything is built UNPRIVILEGED, before scripts/install.sh runs under the
 # sudo a system prefix needs: cargo under sudo would leave root-owned artifacts
@@ -24,6 +24,8 @@
 #   APPS=1           also build yggdrasil, torrential, renzoku, library, techne and
 #                    dromos, and
 #                    sentinel when its tree is here
+#   TEST_CLIENTS=1   also build kosmos's test clients (scripts/rig.sh verify
+#                    runs three of them; never installed)
 #   ONLY="a b"       build just these (any of the binaries above, kosmos and
 #                    the apps included) instead of the set APPS picks —
 #                    ./dev install <name>... is what sets it
@@ -76,7 +78,7 @@ fi
 if [ -n "${ONLY:-}" ]; then
 	hdr "build — $CFG: $ONLY"
 else
-	hdr "build — $CFG$([ "${APPS:-0}" = 1 ] && echo ', with apps')"
+	hdr "build — $CFG$([ "${APPS:-0}" = 1 ] && echo ', with apps')$([ "${TEST_CLIENTS:-0}" = 1 ] && echo ', with test clients')"
 fi
 
 [ "${sentinel_absent:-0}" = 1 ] && skip "sentinel (not checked out: git submodule update --init sentinel)"
@@ -89,7 +91,7 @@ elif [ ! -x "$KWM_SRC/scripts/build.sh" ]; then
 	die "no compositor tree at $KWM_SRC — set KWM_SRC=<path>, or KWM=0 to skip"
 else
 	act "building kosmos ($CFG) in $KWM_SRC"
-	"$KWM_SRC/scripts/build.sh" "$BT"
+	TEST_CLIENTS="${TEST_CLIENTS:-0}" "$KWM_SRC/scripts/build.sh" "$BT"
 fi
 
 # ---- the Rust suite -------------------------------------------------------

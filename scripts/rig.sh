@@ -217,9 +217,9 @@ verify() {
 	# The key injector, built only with `cargo build --features devtools`.
 	local PTYPE="$root/phylax/target/$cfg/phylax-type"
 	local KOSMOS; KOSMOS=$(wm_bin "$cfg")
-	local HCC="$root/kosmos/builds/$cfg/apps/hotcorner-client/hotcorner-client"
-	local DC="$root/kosmos/builds/$cfg/apps/displays-client/displays-client"
-	local PC="$root/kosmos/builds/$cfg/apps/pad-client/pad-client"
+	local HCC="$root/kosmos/target/$cfg/hotcorner-client"
+	local DC="$root/kosmos/target/$cfg/displays-client"
+	local PC="$root/kosmos/target/$cfg/pad-client"
 	local b
 	for b in "$KD" "$CTL" "$HAJIME" "$PHYLAX"; do
 		[ -x "$b" ] || die "missing $b — run scripts/build.sh $cfg"
@@ -354,9 +354,11 @@ verify() {
 	ralive hajime \
 		&& yes "overlay spawned on the compositor's display" \
 		|| no "overlay never spawned"
-	grep -q "layer surface 'hajime'" "$log" \
-		&& yes "overlay mapped its OVERLAY layer surface" \
-		|| no "overlay surface never mapped"
+	# Home, not a layer: kallosd hands kosmos the overlay's trusted
+	# connection, and only that one may take the role.
+	grep -q "home: surface made" "$log" \
+		&& yes "overlay became home over the daemon's trusted connection" \
+		|| no "overlay never became home"
 	[ -e "$R/startup-marker" ] \
 		&& yes "startup commands ran on the SESSION register" \
 		|| no "startup commands did not run"
@@ -409,10 +411,10 @@ verify() {
 	# No pad: `kallosctl pad` injects, kallosd relays, kosmos routes — to the
 	# window holding the pad (kallos_gamepad_v1: the button each word is, on
 	# the pad a headless kosmos has), which pad-client is, and a Home
-	# tap to the overlay, which then holds the pad itself. A headless kosmos
+	# tap to home, which then holds the pad itself. A headless kosmos
 	# opens no device, so the user's own pad cannot join in.
 	if [ ! -x "$PC" ]; then
-		skp "no pad-client built — gamepad checks skipped"
+		skp "no pad-client built (./dev install --test-clients) — gamepad checks skipped"
 	else
 		onrig "$PC" --expect right accept back > "$R/pad.txt" 2>&1 &
 		local pc=$!
@@ -447,9 +449,9 @@ verify() {
 			ctl pad list 2>&1 | sed 's/^/       /'
 		fi
 		ctl pad home >/dev/null; sleep 2
-		grep -q "pad: .* -> layer 'hajime'" "$log" \
-			&& yes "a Home tap opens the overlay, and the overlay holds the pad" \
-			|| no "the overlay never took the pad after a Home tap"
+		grep -q "pad: .* -> home$" "$log" \
+			&& yes "a Home tap moves into home, and home holds the pad" \
+			|| no "home never took the pad after a Home tap"
 		ctl overlay hide >/dev/null; sleep 1
 	fi
 
@@ -458,7 +460,7 @@ verify() {
 	# vertically — these checks are about the seam between a LEFT and a
 	# RIGHT screen, which is the arrangement the headless backend starts in.
 	if [ ! -x "$HCC" ]; then
-		skp "no hotcorner-client built — hot-corner checks skipped"
+		skp "no hotcorner-client built (./dev install --test-clients) — hot-corner checks skipped"
 	elif onrig "$HCC" "$R/hotcorner-marker" > "$R/hotcorner.txt" 2>&1; then
 		yes "hot corners: a cross-monitor sweep never fires, a flick does"
 	else
@@ -473,7 +475,7 @@ verify() {
 	# displays-client watches from the outside rather than asking kosmos what
 	# it believes it did.
 	if [ ! -x "$DC" ]; then
-		skp "no displays-client built — arrangement checks skipped"
+		skp "no displays-client built (./dev install --test-clients) — arrangement checks skipped"
 	else
 		dc() { onrig "$DC" "$@"; }
 		# Where the two headless outputs start, before anything moves them.

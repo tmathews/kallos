@@ -27,12 +27,8 @@
 #     re-login to take effect, so a script that "fixed" them would be lying
 #     about the state of the running session. Reported as a checklist instead.
 #
-# muon is not packaged on Arch at all; it is built from source. That knowledge
-# lives in kosmos/scripts/muon-bootstrap.sh and is delegated to, never copied.
-#
 # Usage: scripts/deps.sh [check|install]   (default: install)
 #   YES=1     don't prompt; assume yes
-#   NO_MUON=1 skip the muon bootstrap
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
@@ -49,16 +45,15 @@ esac
 # Split by who needs them, so that when a component moves or dies it is obvious
 # which packages leave with it.
 
-# Toolchain. clang builds kosmos's C test clients (gnu23) and the `cc` crate's
-# bits of the Rust tree; glslang compiles kallos-lib's shaders.
-build=(base-devel clang git pkgconf glslang rust)
+# Toolchain. base-devel's C compiler builds the `cc` crate's bits of the Rust
+# tree; glslang compiles kallos-lib's shaders.
+build=(base-devel git pkgconf glslang rust)
 
 # kosmos: the system libraries its -sys crates link (libseat comes from seatd,
 # libudev from systemd-libs — pkg-config module names rather than package
 # names, hence the mapping; libdisplay-info reads EDIDs; mesa is the Vulkan
-# drivers and, for the test clients, gbm), wayland-protocols + libdrm for
-# the clients' protocol XML and plane-client.
-kosmos=(wayland wayland-protocols libxkbcommon libdrm libinput seatd
+# drivers and, for the test clients, gbm; libdrm for the dmabuf clients).
+kosmos=(wayland libxkbcommon libdrm libinput seatd
         systemd-libs mesa vulkan-icd-loader libdisplay-info)
 
 # System libraries the Rust half links. kallosd -> libpulse-sys; hajime's
@@ -148,28 +143,6 @@ else
 		fi
 	fi
 fi
-
-# ---- muon -----------------------------------------------------------------
-# kosmos's C test clients build with it (kosmos/scripts/build.sh; APPS=0 skips
-# them), so this is not optional; it is just not a package. The bootstrap clones muon, self-builds it with clang and
-# installs to ~/.local/bin. samurai ships inside it (`muon samu`), so there is
-# no separate ninja to find.
-if [ "${NO_MUON:-0}" != 1 ] && ! command -v muon >/dev/null; then
-	todo "muon not found (it is not packaged on Arch — it builds from source)"
-	if [ "$mode" = check ]; then
-		note "run: kosmos/scripts/muon-bootstrap.sh"
-	elif [ ! -x "$root/kosmos/scripts/muon-bootstrap.sh" ]; then
-		die "no $root/kosmos/scripts/muon-bootstrap.sh — sync the submodules first"
-	else
-		"$root/kosmos/scripts/muon-bootstrap.sh"
-	fi
-fi
-# The bootstrap installs to ~/.local/bin, which is not on a default Arch PATH.
-case ":$PATH:" in
-	*":$HOME/.local/bin:"*) ;;
-	*) [ -x "$HOME/.local/bin/muon" ] &&
-		warn "$HOME/.local/bin holds muon but is not on PATH" ;;
-esac
 
 # ---- session checklist ----------------------------------------------------
 # Reported, never changed. Each of these needs a re-login or a reboot to take
