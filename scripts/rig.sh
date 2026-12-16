@@ -217,9 +217,9 @@ verify() {
 	# The key injector, built only with `cargo build --features devtools`.
 	local PTYPE="$root/phylax/target/$cfg/phylax-type"
 	local KOSMOS; KOSMOS=$(wm_bin "$cfg")
-	local HCC="$root/kosmos/builds/$cfg/apps/hotcorner-client/hotcorner-client"
-	local DC="$root/kosmos/builds/$cfg/apps/displays-client/displays-client"
-	local PC="$root/kosmos/builds/$cfg/apps/pad-client/pad-client"
+	local HCC="$root/kosmos/target/$cfg/hotcorner-client"
+	local DC="$root/kosmos/target/$cfg/displays-client"
+	local PC="$root/kosmos/target/$cfg/pad-client"
 	local b
 	for b in "$KD" "$CTL" "$HAJIME" "$PHYLAX"; do
 		[ -x "$b" ] || die "missing $b — run scripts/build.sh $cfg"
@@ -414,7 +414,7 @@ verify() {
 	# tap to home, which then holds the pad itself. A headless kosmos
 	# opens no device, so the user's own pad cannot join in.
 	if [ ! -x "$PC" ]; then
-		skp "no pad-client built — gamepad checks skipped"
+		skp "no pad-client built (./dev install --test-clients) — gamepad checks skipped"
 	else
 		onrig "$PC" --expect right accept back > "$R/pad.txt" 2>&1 &
 		local pc=$!
@@ -460,7 +460,7 @@ verify() {
 	# vertically — these checks are about the seam between a LEFT and a
 	# RIGHT screen, which is the arrangement the headless backend starts in.
 	if [ ! -x "$HCC" ]; then
-		skp "no hotcorner-client built — hot-corner checks skipped"
+		skp "no hotcorner-client built (./dev install --test-clients) — hot-corner checks skipped"
 	elif onrig "$HCC" "$R/hotcorner-marker" > "$R/hotcorner.txt" 2>&1; then
 		yes "hot corners: a cross-monitor sweep never fires, a flick does"
 	else
@@ -475,7 +475,7 @@ verify() {
 	# displays-client watches from the outside rather than asking kosmos what
 	# it believes it did.
 	if [ ! -x "$DC" ]; then
-		skp "no displays-client built — arrangement checks skipped"
+		skp "no displays-client built (./dev install --test-clients) — arrangement checks skipped"
 	else
 		dc() { onrig "$DC" "$@"; }
 		# Where the two headless outputs start, before anything moves them.

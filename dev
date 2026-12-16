@@ -40,8 +40,8 @@
 #   scripts/lib/detect.sh  what this machine is: init, seat backend, packaging
 #   scripts/net.sh      networkd, resolved, iwd, DHCP, the resolv.conf stub
 #   scripts/repo.sh     the submodule engine
-#   scripts/deps.sh     packages + muon (the C test clients' build)
-#   scripts/build.sh    cargo, then muon for kosmos's test clients
+#   scripts/deps.sh     packages
+#   scripts/build.sh    cargo for every binary
 #   scripts/install.sh  copy the binaries into $PREFIX — only ever copies
 #   scripts/session.sh  the login screen + the boot GPU
 #   scripts/boot.sh     kernel flags, initramfs, loader timeout
@@ -62,6 +62,7 @@ root="$PWD"
 
 CFG=release
 APPS=0
+TEST_CLIENTS=0
 DRY=0
 do_deps=1
 LOGS=()
@@ -76,8 +77,9 @@ Commands
                 [default] the whole machine, in this order, each one checked
                 and then offered:
                   submodules   moved to the commits this repo records
-                  packages     pacman's list, then muon from source (test clients)
-                  build        cargo (kosmos, then the suite), muon for the test clients
+                  packages     pacman's list
+                  build        cargo (kosmos, then the suite; its test clients
+                               with --test-clients)
                   binaries     copied into $PREFIX
                   network      networkd/resolved/iwd, DHCP, the resolver
                   login screen greetd + phylax, and the GPU in the initramfs
@@ -138,6 +140,9 @@ Flags
                 purpose
   --apps        also build/install yggdrasil, torrential, renzoku, library,
                 techne, dromos, and sentinel (the assistant)
+  --test-clients
+                also build kosmos's test clients, which scripts/rig.sh verify
+                runs (never installed)
   --debug       build the debug config (default: release)
   --release     build the release config
   --prefix=P    install prefix (default /usr/local; a user prefix needs no sudo
@@ -185,6 +190,7 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--yes|-y)    export YES=1 ;;
 		--apps)      APPS=1 ;;
+		--test-clients) TEST_CLIENTS=1 ;;
 		--debug)     CFG=debug ;;
 		--release)   CFG=release ;;
 		--prefix=*)  PREFIX="${1#--prefix=}" ;;
@@ -261,11 +267,9 @@ phase_net() {
 	"$root/scripts/net.sh" "$(askmode apply)"
 }
 
-# The submodules — BEFORE the packages, because deps.sh's muon bootstrap
-# delegates to kosmos/scripts/muon-bootstrap.sh and dies with "sync the
-# submodules first" if that tree is not there yet. A plain `git clone` with no
-# --recursive is exactly that machine. --keep-ahead because the usual way here is
-# straight from `./dev pull`, whose tips are what this install should build.
+# The submodules — the tree first, so a plain `git clone` with no --recursive
+# has something to build. --keep-ahead because the usual way here is straight
+# from `./dev pull`, whose tips are what this install should build.
 phase_sync() {
 	"$root/scripts/repo.sh" sync --keep-ahead
 }
@@ -286,7 +290,7 @@ phase_build() {
 	# The config is passed EXPLICITLY to both halves and always will be:
 	# scripts/build.sh defaults to debug and scripts/install.sh defaults to
 	# release, so the bare pair builds one thing and installs another.
-	APPS="$APPS" ONLY="$ONLY" "$root/scripts/build.sh" "$CFG"
+	APPS="$APPS" TEST_CLIENTS="$TEST_CLIENTS" ONLY="$ONLY" "$root/scripts/build.sh" "$CFG"
 }
 
 # The copy into $PREFIX. Unconditional in a real run — updating the binaries is
@@ -363,7 +367,7 @@ phase_boot() {
 phase_preflight() {
 	hdr "preflight"
 	local t bad=0
-	for t in git cargo rustc clang pkg-config; do
+	for t in git cargo rustc cc pkg-config; do
 		if command -v "$t" >/dev/null; then
 			row_grn OK "$t" "$(command -v "$t")"
 		else
@@ -518,8 +522,7 @@ cmd_install() {
 		return
 	fi
 	# The tree first, then the machine. Inside each half the order is forced:
-	# the submodules have to exist before deps.sh can bootstrap muon out of
-	# kosmos/, the binaries have to be on PATH before the login screen can name
+	# the binaries have to be on PATH before the login screen can name
 	# phylax-greeter, and iwd has to be installed before the network step can
 	# enable it.
 	phase_preflight
