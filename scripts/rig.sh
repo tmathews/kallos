@@ -354,9 +354,11 @@ verify() {
 	ralive hajime \
 		&& yes "overlay spawned on the compositor's display" \
 		|| no "overlay never spawned"
-	grep -q "layer surface 'hajime'" "$log" \
-		&& yes "overlay mapped its OVERLAY layer surface" \
-		|| no "overlay surface never mapped"
+	# Home, not a layer: kallosd hands kosmos the overlay's trusted
+	# connection, and only that one may take the role.
+	grep -q "home: surface made" "$log" \
+		&& yes "overlay became home over the daemon's trusted connection" \
+		|| no "overlay never became home"
 	[ -e "$R/startup-marker" ] \
 		&& yes "startup commands ran on the SESSION register" \
 		|| no "startup commands did not run"
@@ -409,7 +411,7 @@ verify() {
 	# No pad: `kallosctl pad` injects, kallosd relays, kosmos routes — to the
 	# window holding the pad (kallos_gamepad_v1: the button each word is, on
 	# the pad a headless kosmos has), which pad-client is, and a Home
-	# tap to the overlay, which then holds the pad itself. A headless kosmos
+	# tap to home, which then holds the pad itself. A headless kosmos
 	# opens no device, so the user's own pad cannot join in.
 	if [ ! -x "$PC" ]; then
 		skp "no pad-client built — gamepad checks skipped"
@@ -447,9 +449,9 @@ verify() {
 			ctl pad list 2>&1 | sed 's/^/       /'
 		fi
 		ctl pad home >/dev/null; sleep 2
-		grep -q "pad: .* -> layer 'hajime'" "$log" \
-			&& yes "a Home tap opens the overlay, and the overlay holds the pad" \
-			|| no "the overlay never took the pad after a Home tap"
+		grep -q "pad: .* -> home$" "$log" \
+			&& yes "a Home tap moves into home, and home holds the pad" \
+			|| no "home never took the pad after a Home tap"
 		ctl overlay hide >/dev/null; sleep 1
 	fi
 
