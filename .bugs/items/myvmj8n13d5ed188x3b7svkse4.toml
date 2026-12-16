@@ -17,4 +17,18 @@ author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 3
 state = "open"
 created_at = "2026-11-29T17:54:06.427812657Z"
-updated_at = "2026-11-29T17:54:06.427830530Z"
+updated_at = "2026-12-16T16:37:14.845681603Z"
+
+[[notes]]
+timestamp = "2026-12-16T15:52:05.611273089Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = """
+Decided (user, 2026-12-16):
+- Home opens on the summoning output only. Summoning on another output closes it on the old one and opens it on the new one.
+- kosmos owns the transition: summon zooms into the desktop while home zooms in from behind it, as if jumping into it; dismiss is the reverse. kosmos can layer effects on top (white or black fade). hajime draws no transition itself.
+- hajime is told the transition's progress so it can animate its own elements."""
+
+[[notes]]
+timestamp = "2026-12-16T16:37:14.845680441Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Decided (user, 2026-12-16): trust is a pre-authorised client fd that kallosd gets from kosmos over kipc and hands to hajime as WAYLAND_SOCKET; only that connection may bind home. The fade-through is a setting (none, black or white), default none. Protocol: kallos-home-v1; hajime sends toggle, kosmos picks the output and owns the zoom transition; hajime gets one transition event (direction, start, duration) and never unmaps."
