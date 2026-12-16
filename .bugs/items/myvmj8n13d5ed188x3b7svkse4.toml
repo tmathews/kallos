@@ -15,9 +15,10 @@ Proposal: a privileged 'home' role kosmos grants only to the kallosd-launched ha
 Open: one home per output, or only on the summoning output."""
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 3
-state = "open"
+state = "closed"
+resolution = "done"
 created_at = "2026-11-29T17:54:06.427812657Z"
-updated_at = "2026-12-16T17:05:04.626416318Z"
+updated_at = "2026-12-16T18:22:38.316047513Z"
 
 [[notes]]
 timestamp = "2026-12-16T15:52:05.611273089Z"
