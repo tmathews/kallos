@@ -97,6 +97,7 @@ binaries declare `kallos = { path = "../kallos-lib" }`.
 | `techne/` | the drawing app — opt-in, `--apps` |
 | `dromos/` | the smart-trainer app (FTMS over Bluetooth) — opt-in, `--apps` |
 | `sentinel/` | the assistant — opt-in, `--apps` |
+| `ui-sampler/` | the design language's workbench: every part of `kallos::ui`, live, and the shots a change to it is checked with. Kept in step by `./dev pull`/`push`, never built or installed |
 
 `kbrowser/` is **not** a submodule — it has no remote yet. Clone it alongside
 if you want it; the root ignores it.

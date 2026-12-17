@@ -58,3 +58,7 @@
 	path = protocols
 	url = git@github.com:tmathews/kallos-protocols.git
 	branch = main
+[submodule "ui-sampler"]
+	path = ui-sampler
+	url = git@github.com:tmathews/ui-sampler.git
+	branch = main
