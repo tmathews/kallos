@@ -1,0 +1,17 @@
+id = "31bev35m8n3zn29454x7y8axv4"
+kind = "todo"
+title = "[kallosd] Move the displays file to the XDG state directory"
+description = """
+~/.config/kallos/displays is written mostly by the daemon: Settings > Displays and a dragged arrangement save positions, resolutions and scales into it. Machine-written state belongs under $XDG_STATE_HOME (~/.local/state/kallos/), not the config directory.
+
+It is not purely state, though. The named modes (`mode save <name>`, `mode: <name>`) are the user's choices, and the file's header invites hand edits with comments. Decide the split before moving:
+
+- all of it is state (modes included, edited only through Settings and kallosctl), or
+- modes stay config and the daemon's recorded arrangement moves to state.
+
+Readers to move together: kosmos (applies it at start), kallosd (owns and patches it, and mirrors it to the login screen's copy under /var/lib/phylax), hajime (lists the modes). Moving it also settles why the daemon does not watch it: a state file it writes itself needs no watching. Whether the old path is read once to migrate is still to decide."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-12-19T23:40:17.714765296Z"
+updated_at = "2026-12-19T23:40:28.589791005Z"
