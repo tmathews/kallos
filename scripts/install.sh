@@ -17,7 +17,7 @@
 #   PREFIX=$HOME/.local scripts/install.sh  # user prefix (no sudo)
 #   DESTDIR=/tmp/stage scripts/install.sh   # staged install (packaging)
 #   KWM_SRC=<path>                          # where the compositor tree lives
-#   APPS=1                                  # also install yggdrasil/torrential/renzoku/library/techne/dromos,
+#   APPS=1                                  # also install yggdrasil/torrential/renzoku/library/techne/dromos/pinax,
 #                                           # and sentinel when its tree is here
 #   ONLY="a b"                              # just these binaries, and only the data
 #                                           # files that belong to them (kallosd's
@@ -41,11 +41,11 @@ kosmos_bin="$kosmos_src/target/$cfg/kosmos"
 # name -> built path. The Rust four come from their own crate target dirs.
 crates=(kallosd kallosctl hajime phylax)
 
-# APPS=1 adds the six opt-in apps, exactly as scripts/build.sh does — build
+# APPS=1 adds the seven opt-in apps, exactly as scripts/build.sh does — build
 # and install must agree or the preflight below fails on binaries that were
 # never asked for. They install as plain binaries and nothing else: their icons
 # and shaders are include_bytes!'d, and none of them ships a .desktop file.
-[ "${APPS:-0}" = 1 ] && crates+=(yggdrasil torrential renzoku library techne dromos) || true
+[ "${APPS:-0}" = 1 ] && crates+=(yggdrasil torrential renzoku library techne dromos pinax) || true
 
 # sentinel, the assistant: an app under APPS=1 when its tree is here (see
 # scripts/build.sh). Besides its binary it brings a

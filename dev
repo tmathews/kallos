@@ -92,7 +92,7 @@ Commands
                   ./dev install hajime          one program
                   ./dev install library techne  several; apps need no --apps
                 Any of: kosmos kallosd kallosctl hajime phylax yggdrasil
-                torrential renzoku library techne dromos sentinel
+                torrential renzoku library techne dromos pinax sentinel
   pull          every submodule to its own origin/main, and this repo to its
                 own. Rebases your unpushed commits onto the new tips and says
                 so; stops with an explanation if a rebase conflicts
@@ -139,7 +139,7 @@ Flags
                 which edits /etc and /boot and needs a reboot — say it on
                 purpose
   --apps        also build/install yggdrasil, torrential, renzoku, library,
-                techne, dromos, and sentinel (the assistant)
+                techne, dromos, pinax, and sentinel (the assistant)
   --test-clients
                 also build kosmos's test clients, which scripts/rig.sh verify
                 runs (never installed)
@@ -180,7 +180,7 @@ EOF
 
 # Every program ./dev can build and install by name — the suite, then the apps.
 SUITE=(kosmos kallosd kallosctl hajime phylax)
-APPLIST=(yggdrasil torrential renzoku library techne dromos sentinel)
+APPLIST=(yggdrasil torrential renzoku library techne dromos pinax sentinel)
 is_program() { [[ " ${SUITE[*]} ${APPLIST[*]} " == *" $1 "* ]]; }
 
 # ---- args -----------------------------------------------------------------

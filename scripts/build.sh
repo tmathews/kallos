@@ -21,8 +21,8 @@
 # Usage: scripts/build.sh [debug|release]   (default: debug)
 #   KWM_SRC=<path>   where the compositor tree lives (default: ./kosmos)
 #   KWM=0            skip the compositor (Rust-only build)
-#   APPS=1           also build yggdrasil, torrential, renzoku, library, techne and
-#                    dromos, and
+#   APPS=1           also build yggdrasil, torrential, renzoku, library, techne,
+#                    dromos and pinax, and
 #                    sentinel when its tree is here
 #   TEST_CLIENTS=1   also build kosmos's test clients (scripts/rig.sh verify
 #                    runs three of them; never installed)
@@ -48,8 +48,8 @@ crates=(kallosd kallosctl hajime phylax)
 # The apps are opt-in, so the session-suite iteration loop — which is what
 # test.sh and everyday work run — stays as short as it is. They are ordinary
 # cargo binaries with their assets baked in via include_bytes!, so appending
-# them here is all it takes; install.sh appends the same six.
-[ "${APPS:-0}" = 1 ] && crates+=(yggdrasil torrential renzoku library techne dromos) || true
+# them here is all it takes; install.sh appends the same seven.
+[ "${APPS:-0}" = 1 ] && crates+=(yggdrasil torrential renzoku library techne dromos pinax) || true
 
 # sentinel, the assistant, is an app too. It became a submodule after the
 # others, so a checkout from before then may not have it: it is built when its

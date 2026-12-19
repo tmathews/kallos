@@ -62,3 +62,7 @@
 	path = ui-sampler
 	url = git@github.com:tmathews/ui-sampler.git
 	branch = main
+[submodule "pinax"]
+	path = pinax
+	url = git@github.com:tmathews/pinax.git
+	branch = main

@@ -65,8 +65,8 @@ rust=(libpulse alsa-lib)
 # The opt-in apps. torrential's librqbit pulls native-tls -> openssl-sys, which
 # is NOT vendored. dromos's bluer pulls libdbus-sys, which links libdbus (and it
 # talks to the trainer through bluez, already in runtime below). yggdrasil,
-# renzoku, library and techne need nothing beyond the shared set (library and
-# techne are pure Rust; ffmpeg, below, is optional for library).
+# renzoku, library, techne and pinax need nothing beyond the shared set (library,
+# techne and pinax are pure Rust; ffmpeg, below, is optional for library).
 apps=(openssl dbus)
 
 # Needed by a running session rather than by the build: the portal pair

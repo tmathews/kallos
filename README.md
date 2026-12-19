@@ -80,8 +80,8 @@ went. A machine that answers differently gets different advice, not a refusal.
 
 ## Layout
 
-The submodules sit flat, as siblings, and must stay that way: all six Rust
-binaries declare `kallos = { path = "../kallos-lib" }`.
+The submodules sit flat, as siblings, and must stay that way: every Rust
+binary declares `kallos = { path = "../kallos-lib" }`.
 
 | | |
 |---|---|
@@ -96,6 +96,7 @@ binaries declare `kallos = { path = "../kallos-lib" }`.
 | `library/` | the media library and launcher (working name; repo `bunko`) — opt-in, `--apps` |
 | `techne/` | the drawing app — opt-in, `--apps` |
 | `dromos/` | the smart-trainer app (FTMS over Bluetooth) — opt-in, `--apps` |
+| `pinax/` | the art wallpaper: a piece from a directory on each display — opt-in, `--apps` |
 | `sentinel/` | the assistant — opt-in, `--apps` |
 | `ui-sampler/` | the design language's workbench: every part of `kallos::ui`, live, and the shots a change to it is checked with. Kept in step by `./dev pull`/`push`, never built or installed |
 
