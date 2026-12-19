@@ -1,0 +1,20 @@
+id = "g54jpmffv972s79945ww5xrbtw"
+kind = "bug"
+title = "[pinax] An accent change makes it redraw, so kosmos reads each piece twice"
+description = """
+With accent_auto on and pinax as the wallpaper, kosmos measures each piece twice.
+
+The loop: pinax shows a piece, kosmos reads it and reports its accent, kallosd applies the accent and pushes the appearance, pinax redraws every display for any appearance change, and that commit counts as the wallpaper changing, so kosmos reads it again. The second reading is the same, so nothing changes on screen and the loop ends there.
+
+Cost: one extra GPU readback (a 192 px probe, a wait on the GPU) per piece, and a full redraw of every display in pinax.
+
+Seen 2026-12-19 in the rig on the real art folder: every reading in the log came in identical pairs.
+
+Possible fixes:
+- pinax: redraw on an appearance change only when what it draws changes. The plate takes its ink from the theme, and the auto background follows the scheme, so an accent-only change may alter nothing.
+- kosmos: skip a measure when the reading it would replace was taken after the last change it caused. Harder to get right."""
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+created_at = "2026-12-19T20:24:01.608902645Z"
+updated_at = "2026-12-19T20:24:01.608941788Z"
