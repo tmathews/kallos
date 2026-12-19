@@ -1,0 +1,12 @@
+id = "3xhtae72ah4yv45zhwcexbq40r"
+kind = "todo"
+title = "[kosmos] Fix the Framework 16 keyboard pairing with a libinput quirk, not a setting"
+description = """
+Kallos's install-time input file turns touchpad.disable_while_typing off because the Framework 16's keyboard module is paired as the internal keyboard (kosmos #42), so typing on an external keyboard freezes the touchpad. That is a hardware description problem, not a preference: a libinput quirk (a local-overrides.quirks entry marking the module's keyboard as external, AttrKeyboardIntegration=external) fixes it at the source for every compositor and every user, and lets disable-while-typing work as libinput means it.
+
+Once the quirk is installed (by ./dev install, beside the udev rules), drop the line from kallosd/data/defaults/input."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+created_at = "2026-12-19T23:58:21.471834871Z"
+updated_at = "2026-12-19T23:58:21.471854558Z"
