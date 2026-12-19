@@ -1,0 +1,16 @@
+id = "va5pq43jas463699a6xh34t4ec"
+kind = "todo"
+title = "Touchscreen support: kosmos and kallos-lib"
+description = """
+kosmos does not handle touchscreen input (it cancels touch on data sources: 'kosmos has no touch'), and kallos-lib never binds wl_touch, so apps receive no touches.
+
+Needed:
+- kosmos: take libinput touch events, map each touchscreen to its output, route touches to the surface under them (wl_touch).
+- kallos-lib: bind wl_touch; give a primary touch to apps as a pointer press (or a touch state of its own), so existing controls work.
+- Gestures: tap, long press (hajime already opens context menus on a still 500 ms press), drag-to-scroll with fling.
+
+Until then, a long press only works with a mouse or pen."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+state = "open"
+created_at = "2026-12-19T17:07:15.989603251Z"
+updated_at = "2026-12-19T17:07:15.989822263Z"
