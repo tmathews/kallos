@@ -1,0 +1,16 @@
+id = "htj647wrvx3k365rnetg68ajm0"
+kind = "todo"
+title = "[kallos-lib] Share the colour emoji font between text systems instead of copying it"
+description = """
+A program with several text systems holds the colour emoji font once per
+text system plus its own copy, since adding it takes the file's bytes. The
+font is about 11 MB, so pinax with two displays holds about 32 MB of it.
+
+Fallback fonts are already loaded once and shared, so the emoji font could
+be handed over the same way. That saves about 21 MB in pinax on two
+displays, and more for each further display."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+created_at = "2026-12-19T20:07:54.848077066Z"
+updated_at = "2026-12-19T20:07:54.848444145Z"
