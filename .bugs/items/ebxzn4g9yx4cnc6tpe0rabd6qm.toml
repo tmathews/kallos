@@ -1,0 +1,12 @@
+id = "ebxzn4g9yx4cnc6tpe0rabd6qm"
+kind = "todo"
+title = "[kallosd] Test rigs need a way into the compositor-only and launcher-only daemon roles"
+description = """
+The daemon protocol drafts (protocols/daemon) advertise some globals only on sockets the daemon hands to programs it launches: the compositor (displays backend, session, pads backend, screenshot) and the launcher, lock screen and idle watcher (power). A nested or headless test compositor, or a test client, then cannot reach them.
+
+Testing is already cumbersome (redirected runtime dirs, private rigs, #5cj1). Before the roles land, decide how a test run gets a role, for example a debug switch like KWM_HOME_ANY, or the test harness launching through the daemon so it receives the handed socket. The aim is a test setup that is easier than today, not one more workaround."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 3
+state = "open"
+created_at = "2026-12-19T14:09:13.590857128Z"
+updated_at = "2026-12-19T14:09:13.613586050Z"
