@@ -257,6 +257,14 @@ verify() {
 	# The real startup file would spawn the user's input method into this
 	# session; swap in something observable instead.
 	printf '/usr/bin/touch %s/startup-marker\n' "$R" > "$R/home/.config/kallos/startup"
+	# The idle check reads kosmos's Idle debug lines, whatever the copied
+	# thresholds say.
+	local lf="$R/home/.config/kallos/log"
+	if grep -q '^kosmos:' "$lf" 2>/dev/null; then
+		sed -i 's/^kosmos:.*/&,Idle=debug/' "$lf"
+	else
+		echo 'kosmos: Idle=debug' >> "$lf"
+	fi
 	# The locker under test, with its fake authenticator: "ok" unlocks.
 	# Appended, so it overrides whatever the seeded settings say.
 	printf 'locker = %s --lock --dry\n' "$PHYLAX" >> "$R/home/.config/kallos/settings"
@@ -564,6 +572,18 @@ verify() {
 		yes "a portal screenshot was written by kosmos to the daemon's file"
 	else
 		no "the portal screenshot failed: ${reply:-no reply}"
+	fi
+
+	# ---- the screensaver inhibit ------------------------------------------
+	# An app's inhibit reaches kosmos through the daemon's session protocol;
+	# busctl's name leaves the bus as it exits, which releases it again.
+	timeout 10 busctl --address="$(cat "$R/bus")" call org.freedesktop.ScreenSaver \
+		/org/freedesktop/ScreenSaver org.freedesktop.ScreenSaver Inhibit ss rig test >/dev/null 2>&1 || true
+	sleep 0.5
+	if grep -q 'external (D-Bus) inhibit on' "$log" && grep -q 'external (D-Bus) inhibit off' "$log"; then
+		yes "an app's screensaver inhibit reached the compositor, and its exit released it"
+	else
+		no "the screensaver inhibit did not reach the compositor"
 	fi
 
 	# ---- the locker -------------------------------------------------------
