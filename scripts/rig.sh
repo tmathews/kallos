@@ -13,6 +13,7 @@
 #           so the nested modifier is Alt). The rig's kosmos reads the
 #           gamepads too, and acts on them while its window has the keyboard.
 # headless  no window; drive it with the rig's kallosctl and grim -o HEADLESS-1.
+#           RIG_OUTPUTS sets how many outputs it has (default 1).
 # tty       kosmos on the real displays (DRM), for hardware checks. Start it
 #           from a text login on another VT (Ctrl+Alt+F2): it takes that VT's
 #           logind session, and the live session on tty1 just pauses — switch
@@ -194,7 +195,7 @@ start() {
 		[ -S "$outer" ] || die "no outer compositor at $outer"
 		extra+=(WAYLAND_DISPLAY="$outer" WLR_BACKENDS=wayland)
 	elif [ "$mode" = headless ]; then
-		extra+=(WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1)
+		extra+=(WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS="${RIG_OUTPUTS:-1}")
 	fi
 
 	launch "$KD" --verbose --wm "$KOSMOS --verbose" --home "$HAJIME"
