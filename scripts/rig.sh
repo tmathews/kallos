@@ -549,6 +549,23 @@ verify() {
 		fi
 	fi
 
+	# ---- the Screenshot portal --------------------------------------------
+	# The portal backend asks kosmos through the daemon's screenshot relay;
+	# the daemon opens the file and hands kosmos its descriptor.
+	local shots="$R/home/Pictures/Screenshots" reply
+	reply=$(timeout 20 busctl --address="$(cat "$R/bus")" call \
+		org.freedesktop.impl.portal.desktop.kallos /org/freedesktop/portal/desktop \
+		org.freedesktop.impl.portal.Screenshot Screenshot ossa{sv} \
+		/org/kallos/rig/1 rig "" 0 2>&1) || true
+	local png; png=$(ls "$shots"/*.png 2>/dev/null | head -1)
+	if [[ "$reply" == "ua{sv} 0 "*file://* ]] && [ -n "$png" ] \
+		&& [ "$(head -c 8 "$png" | od -An -tx1 | tr -d ' ')" = 89504e470d0a1a0a ] \
+		&& grep -q "the daemon's file" "$log"; then
+		yes "a portal screenshot was written by kosmos to the daemon's file"
+	else
+		no "the portal screenshot failed: ${reply:-no reply}"
+	fi
+
 	# ---- the locker -------------------------------------------------------
 	# `power lock` spawns phylax as the daemon's child — the one `power` verb
 	# that stays inside the rig; the rest are logind's. The compositor's
