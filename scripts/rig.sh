@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A private Kallos session beside the live one: kallosd --wm kosmos --overlay
+# A private Kallos session beside the live one: kallosd --wm kosmos --home
 # hajime, with its own runtime dir, its own session bus and a scratch HOME.
 #
 #   scripts/rig.sh start [window|headless|tty] [debug|release]
@@ -21,7 +21,7 @@
 # verify    a scripted run of its own, in its own scratch dir (RIG_DIR with
 #           -verify appended), so it neither needs nor disturbs a rig you have
 #           up: a bare daemon, then a headless two-output session taken through
-#           startup, overlay, hot corners, the display domain, the locker and
+#           startup, home, hot corners, the display domain, the locker and
 #           crash recovery. Exits non-zero if any check fails.
 #
 # What keeps it off the live session:
@@ -34,7 +34,7 @@
 #     so the user's autostart does not run twice.
 #   - It is stopped by pid. Never pkill: the live kosmos/kallosd/hajime share
 #     the same comm names. Where a pid is not written down anywhere (a
-#     respawned compositor, the overlay, the locker), a process is the rig's
+#     respawned compositor, the launcher, the locker), a process is the rig's
 #     when it carries the rig's XDG_RUNTIME_DIR in its environment.
 #
 # What it still cannot isolate: device state and logind. Wi-Fi connect,
@@ -197,7 +197,7 @@ start() {
 		extra+=(WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1)
 	fi
 
-	launch "$KD" --verbose --wm "$KOSMOS --verbose" --overlay "$HAJIME"
+	launch "$KD" --verbose --wm "$KOSMOS --verbose" --home "$HAJIME"
 	registered || { err "kosmos never registered — see $R/log"; stop; exit 1; }
 	act "rig up ($mode, $cfg): kallosd $(cat "$R/pid"), log $R/log"
 	rig_env
@@ -306,13 +306,13 @@ verify() {
 	# with nothing pending, `run something` with no such binary), so the exit
 	# status is not the check — surviving them is. A verb that panics the
 	# daemon takes the socket with it, which the probe after the sweep is what
-	# catches. `media` and `overlay` are safe here because the bus is the
-	# rig's: no player to drive, no overlay to push to. `power` is not — it is
+	# catches. `media` and `home` are safe here because the bus is the
+	# rig's: no player to drive, and no display for a launcher to start on. `power` is not — it is
 	# logind, on the system bus — and `display` waits for a compositor below.
 	local -a cases=(
 		"config reload" "appearance theme dark" "appearance theme auto"
 		"appearance accent #FF8800" "noti clear" "wifi" "bt" "storage" "apps"
-		"bt confirm" "run something" "media playpause" "overlay toggle"
+		"bt confirm" "run something" "media playpause" "home toggle"
 	)
 	local c
 	for c in "${cases[@]}"; do
@@ -341,7 +341,7 @@ verify() {
 	mv "$R/log" "$R/daemon.log"
 
 	# ---- 3. the session root (M10) ----------------------------------------
-	sec "session root: kallosd --wm --overlay on a headless compositor"
+	sec "session root: kallosd --wm --home on a headless compositor"
 	if [ ! -x "$KOSMOS" ]; then
 		skp "no kosmos built — session checks skipped"
 		hdr "verify — $n_pass passed, $n_fail failed, $n_skip skipped"
@@ -351,7 +351,7 @@ verify() {
 	rm -f "$R/startup-marker"
 	local log="$R/log"
 	extra=(WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=2)
-	launch "$KD" --verbose --wm "$KOSMOS" --overlay "$HAJIME"
+	launch "$KD" --verbose --wm "$KOSMOS" --home "$HAJIME"
 	# The compositor needs a moment to bring up Vulkan and register.
 	registered || true
 	wd=$(sed -n 's/.*WAYLAND_DISPLAY=\([a-z0-9-]*\).*/\1/p' "$log" | head -1)
@@ -360,13 +360,13 @@ verify() {
 		&& yes "compositor registered its WAYLAND_DISPLAY over SESSION" \
 		|| no "no SESSION register — see $log"
 	ralive hajime \
-		&& yes "overlay spawned on the compositor's display" \
-		|| no "overlay never spawned"
-	# Home, not a layer: kallosd hands kosmos the overlay's trusted
+		&& yes "the launcher spawned on the compositor's display" \
+		|| no "the launcher never spawned"
+	# Home, not a layer: kallosd hands kosmos the launcher's trusted
 	# connection, and only that one may take the role.
 	grep -q "home: surface made" "$log" \
-		&& yes "overlay became home over the daemon's trusted connection" \
-		|| no "overlay never became home"
+		&& yes "the launcher became home over the daemon's trusted connection" \
+		|| no "the launcher never became home"
 	[ -e "$R/startup-marker" ] \
 		&& yes "startup commands ran on the SESSION register" \
 		|| no "startup commands did not run"
@@ -381,14 +381,39 @@ verify() {
 		&& yes "spawned child has an empty signal mask" \
 		|| no "spawned child inherited SigBlk=$blk"
 
-	# Overlay control, end to end: the verb reaches the resident overlay as a
-	# TOPIC_OVERLAY push and the compositor sees the surface map and unmap.
-	ctl overlay show >/dev/null; sleep 2
-	ctl overlay hide >/dev/null; sleep 1
-	ctl overlay toggle >/dev/null; sleep 1
-	[ "$(grep -c 'overlay verb=' "$log")" -ge 3 ] \
-		&& yes "overlay show/hide/toggle reached the resident overlay" \
-		|| no "overlay verbs did not reach a subscriber"
+	# Home control, end to end: kallosctl -> the daemon -> kosmos, which
+	# moves into home and out again.
+	local e0 l0 e1 l1
+	seen() { grep -c "$1" "$log" || true; }
+	e0=$(seen 'home: enter'); l0=$(seen 'home: leave')
+	ctl home summon >/dev/null; sleep 2
+	ctl home dismiss >/dev/null; sleep 1
+	ctl home toggle >/dev/null; sleep 2
+	ctl home toggle >/dev/null; sleep 1
+	e1=$(seen 'home: enter'); l1=$(seen 'home: leave')
+	[ $((e1 - e0)) -ge 2 ] && [ $((l1 - l0)) -ge 2 ] \
+		&& yes "home summon/dismiss/toggle reached kosmos through the daemon" \
+		|| no "home verbs did not move kosmos (enter +$((e1 - e0)), leave +$((l1 - l0)))"
+
+	# Self-healing: with the launcher gone, kosmos has no home client and
+	# hands the ask back; the daemon starts the launcher shown.
+	local hk hn
+	hk=$(rpid hajime)
+	[ -n "$hk" ] && kill -KILL "$hk" 2>/dev/null || true
+	for _ in $(seq 1 20); do ralive hajime || break; sleep 0.2; done
+	e0=$(seen 'home: enter')
+	ctl home toggle >/dev/null
+	for _ in $(seq 1 30); do
+		hn=$(rpid hajime)
+		[ -n "$hn" ] && [ "$hn" != "$hk" ] && [ "$(seen 'home: enter')" -gt "$e0" ] && break
+		sleep 0.5
+	done
+	if [ -n "$hn" ] && [ "$hn" != "$hk" ] && [ "$(seen 'home: enter')" -gt "$e0" ]; then
+		yes "home toggle with the launcher killed started a new one, shown ($hk -> $hn)"
+	else
+		no "home toggle with the launcher killed did not bring it back"
+	fi
+	ctl home dismiss >/dev/null; sleep 1
 
 	# Startup commands are once per daemon lifetime — a config reload must
 	# not re-run them (niri's spawn-at-startup, not sway's exec_always).
@@ -400,18 +425,18 @@ verify() {
 
 	# ---- the UI scale -----------------------------------------------------
 	# kosmos owns ui_scale and tells every surface (kallos_appearance_v1): a
-	# changed setting reaches the resident overlay on a reload, with nobody
-	# reading the file but the compositor. Shown, because a hidden overlay
+	# changed setting reaches the resident launcher on a reload, with nobody
+	# reading the file but the compositor. Shown, because a hidden launcher
 	# has no frame to apply it on. Put back after: the cursor is sized by it.
 	local settings="$R/home/.config/kallos/settings"
 	cp "$settings" "$R/settings.keep"
 	printf 'ui_scale = 1.75\n' >> "$settings"
 	ctl config reload >/dev/null
-	ctl overlay show >/dev/null; sleep 2
-	ctl overlay hide >/dev/null; sleep 1
+	ctl home summon >/dev/null; sleep 2
+	ctl home dismiss >/dev/null; sleep 1
 	grep -q 'ui scale 1.75 ' "$log" \
-		&& yes "a ui_scale change reached the overlay through the compositor" \
-		|| no "the overlay never heard the new ui_scale"
+		&& yes "a ui_scale change reached the launcher through the compositor" \
+		|| no "the launcher never heard the new ui_scale"
 	cp "$R/settings.keep" "$settings"
 	ctl config reload >/dev/null; sleep 1
 
@@ -460,7 +485,7 @@ verify() {
 		grep -q "pad: .* -> home$" "$log" \
 			&& yes "a Home tap moves into home, and home holds the pad" \
 			|| no "home never took the pad after a Home tap"
-		ctl overlay hide >/dev/null; sleep 1
+		ctl home dismiss >/dev/null; sleep 1
 	fi
 
 	# ---- hot corners ------------------------------------------------------
@@ -630,7 +655,7 @@ verify() {
 
 	# ---- crash recovery ---------------------------------------------------
 	# The contract from suite #4, stated positively: a compositor that DIES is
-	# an accident the daemon recovers from — a new compositor, a new overlay,
+	# an accident the daemon recovers from — a new compositor, a new launcher,
 	# and the session left standing with everything systemd holds for it.
 	# Only a compositor that was *asked* to go (exit 0: Super+Escape, or a
 	# SIGTERM it handled) ends the session.
@@ -657,8 +682,8 @@ verify() {
 		no "compositor crash was not recovered — see $log"
 	fi
 
-	# The overlay was a client of the compositor that died, so it died too.
-	# `overlay_pending` re-arms it and the SESSION register launches it again;
+	# The launcher was a client of the compositor that died, so it died too.
+	# `home_pending` re-arms it and the SESSION register launches it again;
 	# a new pid is the whole point — the old one surviving would mean an
 	# orphan holding a dead socket.
 	for _ in $(seq 1 15); do
@@ -667,9 +692,9 @@ verify() {
 		sleep 1
 	done
 	if [ -n "$ov1" ] && [ "$ov1" != "$ov0" ]; then
-		yes "the overlay was relaunched onto the new display ($ov0 -> $ov1)"
+		yes "the launcher was relaunched onto the new display ($ov0 -> $ov1)"
 	else
-		no "the overlay did not come back with the compositor"
+		no "the launcher did not come back with the compositor"
 	fi
 
 	# ---- recovery gives up ------------------------------------------------
@@ -696,7 +721,7 @@ verify() {
 	done
 	for _ in $(seq 1 10); do ralive kallosd || break; sleep 1; done
 	if ! ralive kallosd && ! ralive hajime; then
-		yes "a crash loop exhausted the budget, ending the session and reaping the overlay"
+		yes "a crash loop exhausted the budget, ending the session and reaping the launcher"
 	else
 		no "the session outlived four compositor deaths — the budget did not end it"
 	fi
