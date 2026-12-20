@@ -271,10 +271,12 @@ verify() {
 	printf 'locker = %s --lock --dry\n' "$PHYLAX" >> "$R/home/.config/kallos/settings"
 	# Hot corners fire an action, so the only way to observe one from outside
 	# is to make that action observable. Both top corners touch the same
-	# marker; the checks unlink it between gestures.
-	printf 'corner_tl = spawn touch %s\ncorner_tr = spawn touch %s\n' \
+	# marker; the checks unlink it between gestures. The keys and the pad
+	# stay the defaults: the lock key is checked below.
+	sed '/^\[corners\]/,$d' "$root/kallos-lib/src/config/binds.default" > "$R/home/.config/kallos/binds"
+	printf '[corners]\ntop-left = run touch %s\ntop-right = run touch %s\n' \
 		"$R/hotcorner-marker" "$R/hotcorner-marker" \
-		>> "$R/home/.config/kallos/settings"
+		>> "$R/home/.config/kallos/binds"
 
 	hdr "verify — the $cfg build"
 	note "scratch dir $R"

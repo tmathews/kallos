@@ -159,9 +159,10 @@ input display).
 
 ## What kosmos Keeps for Itself
 
-A Home tap toggles the hajime overlay; kosmos asks kallosd, as hot corners
-do. A double tap and the Home-held window chords are kosmos's too. None of
-these reach clients or the virtual pad.
+Home is kosmos's: a tap, a double tap, and Home held with a face button or
+a shoulder (a chord). None of these reach clients or the virtual pad. What
+each one does is the binds file's `[pad]` section, which Settings > Bindings
+edits; by default a tap toggles home and a double tap opens the overview.
 
 While the overview or pocket strip is open, kosmos navigates with `Logic`.
 It handles the Home tap window, chords, held-direction repeat and stick
