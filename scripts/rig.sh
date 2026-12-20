@@ -121,7 +121,7 @@ stop() {
 # A fresh scratch dir: the runtime dir, and a HOME seeded from the real config
 # with the startup file emptied.
 prep() {
-	local sock="$R/rt/kallos/kdaemon.sock"
+	local sock="$R/rt/kallos/kallosd.sock"
 	# sockaddr_un.sun_path is 108 bytes: a long scratch path fails at listen(),
 	# which is a confusing way to learn this.
 	[ ${#sock} -lt 100 ] || die "RIG_DIR too long: $sock would not fit in sun_path"
@@ -285,34 +285,34 @@ verify() {
 	sec "the daemon answers"
 	local -a extra=()
 	launch "$KD" --verbose --foreground
-	for _ in $(seq 1 50); do [ -S "$R/rt/kallos/kdaemon.sock" ] && break; sleep 0.1; done
+	for _ in $(seq 1 50); do [ -S "$R/rt/kallos/kallosd.sock" ] && break; sleep 0.1; done
 	sleep 2   # let it finish connecting to PulseAudio and priming its caches
 
-	[ -S "$R/rt/kallos/kdaemon.sock" ] && yes "kallosd is listening" || no "kallosd never listened"
+	[ -S "$R/rt/kallos/kallosd.sock" ] && yes "kallosd is listening" || no "kallosd never listened"
 
-	# Every list, through the real consumer. Not compared against anything —
-	# just that hajime can ask and the daemon can answer without either
-	# hanging.
+	# Lists, through the real consumer. Not compared against anything —
+	# just that a client can follow a model and the daemon can answer
+	# without either hanging.
 	local m
-	for m in --lists --apps; do
-		if XDG_RUNTIME_DIR="$R/rt" timeout 10 "$HAJIME" $m >"$R/lists$m" 2>&1; then
-			yes "hajime $m rendered $(wc -l <"$R/lists$m") line(s)"
+	for m in apps storage; do
+		if ctl $m >"$R/lists-$m" 2>&1; then
+			yes "kallosctl $m listed $(wc -l <"$R/lists-$m") line(s)"
 		else
-			no "hajime $m failed or hung:"; sed 's/^/       /' "$R/lists$m" | head -10
+			no "kallosctl $m failed or hung:"; sed 's/^/       /' "$R/lists-$m" | head -10
 		fi
 	done
 
-	# The command surface. Several of these are MEANT to fail (`bt confirm`
-	# with nothing pending, `run something` with no such binary), so the exit
+	# The command surface. Several of these are MEANT to fail (`bt` with no
+	# adapter, `run something` with no such binary), so the exit
 	# status is not the check — surviving them is. A verb that panics the
 	# daemon takes the socket with it, which the probe after the sweep is what
 	# catches. `media` and `home` are safe here because the bus is the
-	# rig's: no player to drive, and no display for a launcher to start on. `power` is not — it is
-	# logind, on the system bus — and `display` waits for a compositor below.
+	# rig's: no player to drive, and no display for a launcher to start on.
+	# `display` waits for a compositor below.
 	local -a cases=(
 		"config reload" "appearance theme dark" "appearance theme auto"
 		"appearance accent #FF8800" "noti clear" "wifi" "bt" "storage" "apps"
-		"bt confirm" "run something" "media playpause" "home toggle"
+		"run something" "media playpause" "home toggle"
 	)
 	local c
 	for c in "${cases[@]}"; do
@@ -612,18 +612,18 @@ verify() {
 	fi
 
 	# ---- the locker -------------------------------------------------------
-	# `power lock` spawns phylax as the daemon's child — the one `power` verb
-	# that stays inside the rig; the rest are logind's. The compositor's
+	# The lock key (`lock` in the binds file, logo+l) has kosmos ask the
+	# daemon, which spawns phylax as its supervised child. The compositor's
 	# ext-session-lock relay tells the daemon when it is locked. phylax-type
 	# types through virtual-keyboard-v1, so a wrong then a right password is
 	# a script, not a person.
 	if [ ! -x "$PTYPE" ]; then
 		skp "no phylax-type built (cargo build --features devtools) — lock checks skipped"
 	else
-		ctl power lock >/dev/null; sleep 3
+		onrig "$PTYPE" --combo logo+l >/dev/null; sleep 3
 		grep -qF 'compositor reports the session locked' "$log" \
-			&& yes "power lock locked the session (compositor relay seen)" \
-			|| no "no session-locked relay after power lock"
+			&& yes "the lock key locked the session (compositor relay seen)" \
+			|| no "no session-locked relay after the lock key"
 		# The gamepads are the lock screen's while it is up (its power row
 		# is driven with them), and no window's behind it.
 		grep -q "pad: .* -> the lock screen" "$log" \
@@ -645,7 +645,7 @@ verify() {
 			&& yes "the right password unlocked and the locker exited" \
 			|| no "the right password did not unlock"
 		# A locker that dies with the lock held is respawned.
-		ctl power lock >/dev/null; sleep 3
+		onrig "$PTYPE" --combo logo+l >/dev/null; sleep 3
 		kill -SEGV "$(rpid phylax)" 2>/dev/null; sleep 2
 		ralive phylax && grep -q 'respawning locker' "$log" \
 			&& yes "a crashed locker was respawned with the session still locked" \
