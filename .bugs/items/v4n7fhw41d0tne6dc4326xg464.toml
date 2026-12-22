@@ -19,6 +19,12 @@ The order it picks in:
 - The shipped portal config routes FileChooser to kallos."""
 author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
 severity = 2
-state = "open"
+state = "closed"
+resolution = "done"
 created_at = "2026-12-22T16:15:06.121951025Z"
-updated_at = "2026-12-22T16:15:06.121974328Z"
+updated_at = "2026-12-22T16:57:15.544196954Z"
+
+[[notes]]
+timestamp = "2026-12-22T16:57:15.541893048Z"
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+body = "The choice is `file_picker = <portal name>` in the settings file. Checked through the real xdg-desktop-portal in a private session: default, a switch to GTK with no portal restart, a picker D-Bus cannot start, one not installed, and a call taken back. With no picker at all the call fails and is logged; the notification itself was not looked at."
