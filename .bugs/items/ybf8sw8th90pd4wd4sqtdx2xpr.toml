@@ -34,11 +34,17 @@ its start limit during teardown and came up correctly at 23:07:48.
   own is empty. This covers the file chooser only."""
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 2
-state = "open"
+state = "closed"
+resolution = "fixed"
 created_at = "2026-12-21T06:16:25.447979975Z"
-updated_at = "2026-12-22T16:27:17.420500109Z"
+updated_at = "2026-12-22T17:48:31.824784042Z"
 
 [[notes]]
 timestamp = "2026-12-22T16:27:17.420496703Z"
 author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
 body = "The yggdrasil portal service looks up the session's display for every picker, so a stale or empty value from when it started no longer matters (yggdrasil 2dbc5bb). Session teardown also stops leaving a blank WAYLAND_DISPLAY in systemd (kallosd 2ecdb23). Close once a session restart followed by a save from Firefox works."
+
+[[notes]]
+timestamp = "2026-12-22T17:48:31.821772274Z"
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+body = "Confirmed on the live session 2026-12-22: after a session restart, Firefox opens the picker through kallosd and yggdrasil."
