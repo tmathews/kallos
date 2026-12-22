@@ -175,13 +175,18 @@ if want yggdrasil; then
 	unit="$systemduserdir/yggdrasil-portal.service"
 	tmp=$(mktemp)
 	sed "s|@bindir@|$prefix/bin|" "$root/yggdrasil/data/yggdrasil-portal.service.in" >"$tmp"
-	[ -n "$destdir" ] || ! differs "$tmp" "$unit" ||
+	service="$destdir$prefix/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yggdrasil.service"
+	tmp2=$(mktemp)
+	sed "s|@bindir@|$prefix/bin|" "$root/yggdrasil/data/org.freedesktop.impl.portal.desktop.yggdrasil.service.in" >"$tmp2"
+	# D-Bus is told by hand: it outlives a session, and does not watch a
+	# services folder that was not there when it started.
+	if [ -z "$destdir" ] && { differs "$tmp" "$unit" || differs "$tmp2" "$service"; }; then
 		later "the session has not seen yggdrasil's file chooser" \
-			"systemctl --user daemon-reload && systemctl --user restart xdg-desktop-portal"
+			"systemctl --user daemon-reload && busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig && systemctl --user restart xdg-desktop-portal"
+	fi
 	install -m644 "$tmp" "$unit"
-	sed "s|@bindir@|$prefix/bin|" "$root/yggdrasil/data/org.freedesktop.impl.portal.desktop.yggdrasil.service.in" >"$tmp"
-	install -m644 "$tmp" "$destdir$prefix/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yggdrasil.service"
-	rm -f "$tmp"
+	install -m644 "$tmp2" "$service"
+	rm -f "$tmp" "$tmp2"
 	ok "yggdrasil's file chooser (portal, D-Bus and systemd files)"
 fi
 
