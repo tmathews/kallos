@@ -64,9 +64,8 @@ rust=(libpulse alsa-lib)
 
 # The opt-in apps. torrential's librqbit pulls native-tls -> openssl-sys, which
 # is NOT vendored. dromos's bluer pulls libdbus-sys, which links libdbus (and it
-# talks to the trainer through bluez, already in runtime below). yggdrasil,
-# renzoku, library, techne and pinax need nothing beyond the shared set (library,
-# techne and pinax are pure Rust; ffmpeg, below, is optional for library).
+# talks to the trainer through bluez, already in runtime below). techne and
+# pinax are pure Rust and need nothing beyond the shared set.
 apps=(openssl dbus)
 
 # Needed by a running session rather than by the build: the portal pair
@@ -81,8 +80,7 @@ runtime=(xdg-desktop-portal xdg-desktop-portal-gtk pipewire-pulse bluez
 
 # Nice to have: a fallback locker (phylax is the default now) and a terminal,
 # yggdrasil's clipboard and file handlers, `lspci` for kallosd's sysinfo,
-# and ffmpeg, which library runs (never links) for video durations and
-# thumbnails — without it those are skipped.
+# and ffmpeg, which yggdrasil runs for video thumbnails (skipped without it).
 optional=(swaylock foot wl-clipboard imv mpv ffmpeg)
 
 # ---- what's missing -------------------------------------------------------

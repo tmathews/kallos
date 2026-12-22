@@ -5,7 +5,7 @@
 #   ./dev install   make this machine match the tree — check everything, offer
 #                   to fix whatever is wrong or missing, build, install
 #                   (name one or more programs after it to build and install
-#                   just those: ./dev install hajime library)
+#                   just those: ./dev install hajime yggdrasil)
 #   ./dev pull      bring every submodule to its latest main, and this repo too
 #   ./dev push      publish all the work and record it here, in one commit
 #   ./dev status    where everything is, and which of the above to run
@@ -90,9 +90,9 @@ Commands
                 Naming programs builds and copies just those, plus only the
                 data files that belong to them, and skips every other step:
                   ./dev install hajime          one program
-                  ./dev install library techne  several; apps need no --apps
+                  ./dev install techne pinax    several; apps need no --apps
                 Any of: kosmos kallosd kallosctl hajime phylax yggdrasil
-                torrential renzoku library techne dromos pinax sentinel
+                torrential techne dromos pinax sentinel
   pull          every submodule to its own origin/main, and this repo to its
                 own. Rebases your unpushed commits onto the new tips and says
                 so; stops with an explanation if a rebase conflicts
@@ -138,8 +138,8 @@ Flags
   --yes         answer yes to every offer. Includes the boot configuration,
                 which edits /etc and /boot and needs a reboot — say it on
                 purpose
-  --apps        also build/install yggdrasil, torrential, renzoku, library,
-                techne, dromos, pinax, and sentinel (the assistant)
+  --apps        also build/install torrential, techne, dromos, pinax, and
+                sentinel (the assistant)
   --test-clients
                 also build kosmos's test clients, which scripts/rig.sh verify
                 runs (never installed)
@@ -179,8 +179,8 @@ EOF
 }
 
 # Every program ./dev can build and install by name — the suite, then the apps.
-SUITE=(kosmos kallosd kallosctl hajime phylax)
-APPLIST=(yggdrasil torrential renzoku library techne dromos pinax sentinel)
+SUITE=(kosmos kallosd kallosctl hajime phylax yggdrasil)
+APPLIST=(torrential techne dromos pinax sentinel)
 is_program() { [[ " ${SUITE[*]} ${APPLIST[*]} " == *" $1 "* ]]; }
 
 # ---- args -----------------------------------------------------------------
@@ -300,7 +300,7 @@ phase_binaries() {
 		hdr "binaries — $CFG -> $PREFIX"
 		local c built inst
 		for c in $(programs); do
-			# kosmos comes out of its cargo workspace, the other four out of
+			# kosmos comes out of its cargo workspace, the rest out of
 			# their own crate target dirs — the same split scripts/install.sh
 			# makes.
 			case "$c" in

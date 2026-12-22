@@ -92,8 +92,8 @@ binary declares `kallos = { path = "../kallos-lib" }`.
 | `phylax/` | the locker and greeter |
 | `kallos-lib/` | the `kallos` crate the Rust binaries share |
 | `protocols/` | the protocols Kallos defines (repo `kallos-protocols`); kosmos and kallos-lib build from it, outside projects vendor it |
-| `yggdrasil/` `torrential/` `renzoku/` | apps — opt-in, `--apps` |
-| `library/` | the media library and launcher (working name; repo `bunko`) — opt-in, `--apps` |
+| `yggdrasil/` | the file browser, and the viewer for pictures, video and comics |
+| `torrential/` | the torrent client — opt-in, `--apps` |
 | `techne/` | the drawing app — opt-in, `--apps` |
 | `dromos/` | the smart-trainer app (FTMS over Bluetooth) — opt-in, `--apps` |
 | `pinax/` | the art wallpaper: a piece from a directory on each display — opt-in, `--apps` |

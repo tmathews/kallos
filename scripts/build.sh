@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Build the whole Kallos suite from the top of the tree.
 #
-# The suite is five Rust binaries:
+# The suite is six Rust binaries:
 #
 #   kallosd    the system daemon and session root
 #   kallosctl  the control CLI
 #   hajime     the overlay
 #   phylax     the locker and greeter
+#   yggdrasil  the file browser, and the viewer for pictures, video and comics
 #   kosmos     the compositor (./kosmos, its own cargo workspace)
 #
 # kosmos is built by delegating to kosmos/scripts/build.sh, which owns the
@@ -21,8 +22,7 @@
 # Usage: scripts/build.sh [debug|release]   (default: debug)
 #   KWM_SRC=<path>   where the compositor tree lives (default: ./kosmos)
 #   KWM=0            skip the compositor (Rust-only build)
-#   APPS=1           also build yggdrasil, torrential, renzoku, library, techne,
-#                    dromos and pinax, and
+#   APPS=1           also build torrential, techne, dromos and pinax, and
 #                    sentinel when its tree is here
 #   TEST_CLIENTS=1   also build kosmos's test clients (scripts/rig.sh verify
 #                    runs three of them; never installed)
@@ -42,14 +42,14 @@ case "$BT" in
 esac
 
 # The Rust crates, in dependency order. kallos-lib is not listed: it is a path
-# dependency of all four and cargo builds it as needed.
-crates=(kallosd kallosctl hajime phylax)
+# dependency of all of them and cargo builds it as needed.
+crates=(kallosd kallosctl hajime phylax yggdrasil)
 
 # The apps are opt-in, so the session-suite iteration loop — which is what
 # test.sh and everyday work run — stays as short as it is. They are ordinary
 # cargo binaries with their assets baked in via include_bytes!, so appending
-# them here is all it takes; install.sh appends the same seven.
-[ "${APPS:-0}" = 1 ] && crates+=(yggdrasil torrential renzoku library techne dromos pinax) || true
+# them here is all it takes; install.sh appends the same four.
+[ "${APPS:-0}" = 1 ] && crates+=(torrential techne dromos pinax) || true
 
 # sentinel, the assistant, is an app too. It became a submodule after the
 # others, so a checkout from before then may not have it: it is built when its

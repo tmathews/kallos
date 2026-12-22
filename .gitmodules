@@ -26,17 +26,9 @@
 	path = torrential
 	url = git@github.com:tmathews/torrential.git
 	branch = main
-[submodule "renzoku"]
-	path = renzoku
-	url = git@github.com:tmathews/renzoku.git
-	branch = main
 [submodule "phylax"]
 	path = phylax
 	url = git@github.com:tmathews/phylax.git
-	branch = main
-[submodule "library"]
-	path = library
-	url = git@github.com:tmathews/bunko.git
 	branch = main
 [submodule "sentinel"]
 	path = sentinel
