@@ -10,9 +10,10 @@ List the installed pickers in hajime and save the choice through kallosd.
   rule ships by default. Reword the label."""
 author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
 severity = 3
-state = "open"
+state = "closed"
+resolution = "done"
 created_at = "2026-12-22T16:15:06.135257872Z"
-updated_at = "2026-12-22T16:57:15.546965651Z"
+updated_at = "2026-12-22T17:25:48.274457189Z"
 
 [[notes]]
 timestamp = "2026-12-22T16:27:17.432554634Z"
@@ -23,3 +24,8 @@ body = "The installer already warns when a portals.conf of the user is in force;
 timestamp = "2026-12-22T16:57:15.546964970Z"
 author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
 body = "The setting exists: `file_picker` in the settings file, read on a config reload. What is left is the page, a list of installed pickers from the daemon, and the override notice (the daemon logs it at start)."
+
+[[notes]]
+timestamp = "2026-12-22T17:25:48.271887301Z"
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+body = "Done over a new protocol, kallos-file-picker-v1. Checked in a private session: the launcher's search opens the section, a pick is saved, and a missing picker and a portals.conf of the user each show a note. Removing every rule takes two clicks within 4 seconds."
