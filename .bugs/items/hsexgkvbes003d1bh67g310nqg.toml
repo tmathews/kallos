@@ -18,9 +18,34 @@ author = "Claude Opus 5.5 (1M context) (agent) <noreply@anthropic.com>"
 severity = 3
 state = "open"
 created_at = "2026-11-11T17:46:13.451136637Z"
-updated_at = "2026-11-12T22:26:49.196043141Z"
+updated_at = "2026-12-22T01:01:21.283700102Z"
 
 [[notes]]
 timestamp = "2026-11-12T22:26:49.196042540Z"
 author = "Claude Opus 5.5 (1M context) (agent) <noreply@anthropic.com>"
 body = "Related in kosmos: #e6gs — color-representation-v1 (clients declaring their YUV matrix/range; YUV sampling #8zhj defaults to BT.601 limited until then). Do it with this and #g026: the YUV conversion should output into the linear working space."
+
+[[notes]]
+timestamp = "2026-12-21T23:45:45.007542523Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Decided 2026-12-21 (user): working space is FP16 scRGB with 1.0 = SDR white. Apps stay 8-bit and blend linearly through sRGB image views; only apps showing HDR content opt into an FP16 swapchain. HDR output follows in kosmos #yks1."
+
+[[notes]]
+timestamp = "2026-12-22T00:09:32.978629166Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "2026-12-21 progress, feature branch linear-light (kallos-lib aedf82e 85a71f0 439cf4d, kosmos b1606d4), worktrees in /workspace/dev/kallos-linear: colours decoded in the shaders, encoded textures decoded after sampling (by texture format, so no app API change), windows and targets sRGB formats, kosmos composites and scans out through sRGB views. Glyph coverage reshaped by the type's lightness (GLYPH_K 1.8) to keep its tuned weight. kallos-lib 275 tests pass. Left: live check on hardware (scanout import as sRGB on both GPUs), re-tune translucent fills by eye (disabled hatches and tinted fills read lighter), apps with their own shot targets or materials (pinax --shot and techne use R8G8B8A8_UNORM targets; techne's canvas shaders; ui-sampler --shot), then land. kosmos stays 8-bit; FP16 + encode pass is #yks1."
+
+[[notes]]
+timestamp = "2026-12-22T00:18:30.493789607Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "ui-sampler and pinax --shot now draw into sRGB targets on linear-light (ui-sampler 498b65b, pinax worktree too). ui-sampler main's build break (glyph::sleep lost its surface argument) fixed on main as 59f0664. Left: techne's export targets and canvas shaders, live hardware check, re-tuning translucent fills."
+
+[[notes]]
+timestamp = "2026-12-22T00:33:10.468624124Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Live test found hajime/phylax glass blown out: the shader unpremultiplied encoded texels, but an sRGB swapchain stores premultiply-then-encode (optical). Fixed in kallos-lib (decode per channel, as an sRGB view does). Wayland-convention (premultiplied electrical) buffers are now slightly off on translucent pixels, as under wlroots; color-representation's alpha mode (kosmos #e6gs) makes both exact. Reproduce recipe: headless rig from the worktree, light theme, pinax --wallpaper, home on settings."
+
+[[notes]]
+timestamp = "2026-12-22T01:01:21.283698940Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Decided 2026-12-21 (user): glyph edge reshaping fixed at GLYPH_K 2.0 (1.0 read noticeably bad, 1.8 vs 2.2 indistinguishable). No text-weight setting for now. A hajime Calibrate page comes with HDR output (#yks1): peak brightness, SDR white, black level, Switch 2 / Windows HDR Calibration style."
