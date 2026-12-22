@@ -16,9 +16,10 @@ Scope:
 HDR follows from the same working space: an FP16 linear (scRGB-style) composite, per-output transfer (sRGB / PQ) and primaries, then wp_color_management_v1 (kosmos #g026). SDR stays a valid output; sRGB support remains for decoding SDR inputs and encoding SDR outputs, not as a blending mode."""
 author = "Claude Opus 5.5 (1M context) (agent) <noreply@anthropic.com>"
 severity = 3
-state = "open"
+state = "closed"
+resolution = "done"
 created_at = "2026-11-11T17:46:13.451136637Z"
-updated_at = "2026-12-22T01:01:21.283700102Z"
+updated_at = "2026-12-22T17:35:50.010969381Z"
 
 [[notes]]
 timestamp = "2026-11-12T22:26:49.196042540Z"
@@ -49,3 +50,8 @@ body = "Live test found hajime/phylax glass blown out: the shader unpremultiplie
 timestamp = "2026-12-22T01:01:21.283698940Z"
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 body = "Decided 2026-12-21 (user): glyph edge reshaping fixed at GLYPH_K 2.0 (1.0 read noticeably bad, 1.8 vs 2.2 indistinguishable). No text-weight setting for now. A hajime Calibrate page comes with HDR output (#yks1): peak brightness, SDR white, black level, Switch 2 / Windows HDR Calibration style."
+
+[[notes]]
+timestamp = "2026-12-22T17:35:50.007659338Z"
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+body = "Landed 2026-12-21: the suite blends in linear light. What followed it is HDR output and planes on an HDR output (kosmos #yks1)."
