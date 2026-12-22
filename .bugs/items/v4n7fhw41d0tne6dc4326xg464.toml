@@ -1,0 +1,24 @@
+id = "v4n7fhw41d0tne6dc4326xg464"
+kind = "todo"
+title = "[portal] File picker 2: kallosd forwards FileChooser to the chosen picker"
+description = """
+kallosd answers the FileChooser portal and passes each call, and its close, to
+an installed backend. A change of picker then needs no portal restart, and no
+picker is required.
+
+The order it picks in:
+
+1. The picker the user chose, if installed.
+2. yggdrasil, if installed. This is a preference in the shipped config only.
+3. Any other installed picker, GTK included.
+4. None: fail the request, log it, and post a notification that says why.
+
+- Find pickers from the installed portal files that offer FileChooser.
+- Never forward to itself.
+- A portals.conf of the user still wins. Report it, never rewrite it.
+- The shipped portal config routes FileChooser to kallos."""
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "open"
+created_at = "2026-12-22T16:15:06.121951025Z"
+updated_at = "2026-12-22T16:15:06.121974328Z"

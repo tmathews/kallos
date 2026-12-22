@@ -1,0 +1,22 @@
+id = "4h95bd2s552fz47sm4455vv4cw"
+kind = "bug"
+title = "[portal] The shipped portal config has no screen sharing backend"
+description = """
+The shipped portal config sends every unlisted interface to GTK, which has no
+ScreenCast. The dependency script does not install the wlr portal or slurp
+either. Screen sharing then depends on a portals.conf written by hand.
+
+Name wlr for ScreenCast in the shipped config, and add xdg-desktop-portal-wlr
+and slurp to the runtime dependencies. Found by reading the config, not yet
+tested on a fresh install."""
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "closed"
+resolution = "fixed"
+created_at = "2026-12-22T16:15:06.137596839Z"
+updated_at = "2026-12-22T16:27:17.414487328Z"
+
+[[notes]]
+timestamp = "2026-12-22T16:27:17.401455699Z"
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+body = "The shipped config names wlr for ScreenCast, and the wlr portal and slurp are runtime dependencies. xdg-desktop-portal picks wlr from the shipped config in a private session. An actual share is tracked in #wp2f."

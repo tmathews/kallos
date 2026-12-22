@@ -70,12 +70,13 @@ apps=(openssl dbus)
 
 # Needed by a running session rather than by the build: the portal pair
 # (kallos-portals.conf names `kallos;gtk;`, so the gtk backend is the
-# fallthrough and is not optional), a PulseAudio-compatible server for
+# fallthrough and is not optional), the wlr backend for screen sharing and
+# slurp, which it asks for the screen with, a PulseAudio-compatible server for
 # kallosd's mixer, and the D-Bus services kallosd talks to — udisks2 for
 # storage, bluez for Bluetooth, and **iwd** (`net.connman.iwd`) for Wi-Fi.
 # Wi-Fi is iwd, not NetworkManager: see kallosd/src/sys/wifi.rs.
-runtime=(xdg-desktop-portal xdg-desktop-portal-gtk pipewire-pulse bluez
-         bluez-utils udisks2 iwd noto-fonts noto-fonts-cjk
+runtime=(xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr
+         slurp pipewire-pulse bluez bluez-utils udisks2 iwd noto-fonts noto-fonts-cjk
          noto-fonts-emoji xorg-xwayland pciutils greetd)
 
 # Nice to have: a fallback locker (phylax is the default now) and a terminal,

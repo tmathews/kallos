@@ -1,0 +1,44 @@
+id = "ybf8sw8th90pd4wd4sqtdx2xpr"
+kind = "bug"
+title = "File chooser portal keeps an empty WAYLAND_DISPLAY after a session restart"
+description = """
+When the session restarts, the file chooser can stop opening. Saving from
+Firefox launches yggdrasil, which exits at once with "[Wayland] init failed:
+Could not find wayland compositor".
+
+## Cause
+
+Seen on 2026-12-20 at 23:07:
+
+| Time | Event |
+|---|---|
+| 23:07:32 | kallosd teardown stops the session target and clears WAYLAND_DISPLAY |
+| 23:07:32 | A surviving client D-Bus-activates the portal; the termfilechooser backend starts with an empty WAYLAND_DISPLAY |
+| 23:07:47 | The new kallosd imports WAYLAND_DISPLAY=wayland-1 and starts the target; the backend is already active, so it keeps the empty value |
+
+The backend passes its environment on to every chooser it launches. The
+main xdg-desktop-portal started in the same instant. The GTK backend hit
+its start limit during teardown and came up correctly at 23:07:48.
+
+## Workaround
+
+    systemctl --user restart xdg-desktop-portal-termfilechooser
+
+## Possible Fixes
+
+- kallosd restarts portal backends that are already running when it
+  activates a session.
+- Teardown keeps portals from being D-Bus-activated once the target is
+  stopped.
+- The chooser wrapper reads WAYLAND_DISPLAY from the user manager when its
+  own is empty. This covers the file chooser only."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "open"
+created_at = "2026-12-21T06:16:25.447979975Z"
+updated_at = "2026-12-22T16:27:17.420500109Z"
+
+[[notes]]
+timestamp = "2026-12-22T16:27:17.420496703Z"
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+body = "The yggdrasil portal service looks up the session's display for every picker, so a stale or empty value from when it started no longer matters (yggdrasil 2dbc5bb). Session teardown also stops leaving a blank WAYLAND_DISPLAY in systemd (kallosd 2ecdb23). Close once a session restart followed by a save from Firefox works."

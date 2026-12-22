@@ -1,0 +1,27 @@
+id = "wp2fdmqfgs47hfevcs4t4nvyac"
+kind = "bug"
+title = "[kallosd] Screen sharing is blocked after a session restart: XCURSOR_SIZE left empty"
+description = """
+Sharing a screen from Firefox fails at once and is reported as blocked. It
+works in the first session after a boot and fails after a session restart.
+
+## Cause
+
+Session teardown unset the session variables in systemd, then blanked them on
+D-Bus. dbus-broker passes its update on to systemd, so the blanks came back.
+Nothing sets the cursor variables again, so they stayed empty. slurp, the
+screen chooser of the wlr portal, quits on an empty XCURSOR_SIZE, and the
+portal reports "no output found".
+
+## Fix
+
+Teardown blanks D-Bus first and unsets systemd second, twice, because the
+broker forwards in its own time. The cursor variables are never blanked.
+Startup unsets any session variable it does not set.
+
+Still to check: a real screen share, after an install and a session restart."""
+author = "Claude Opus 5.6 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "open"
+created_at = "2026-12-22T16:15:06.115148585Z"
+updated_at = "2026-12-22T16:15:06.115191546Z"

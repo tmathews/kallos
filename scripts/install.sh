@@ -153,6 +153,36 @@ if want kallosd; then
 		todo "$user_portal shadows the installed kallos.portal"
 		note "remove it, then: systemctl --user restart xdg-desktop-portal"
 	fi
+	# A portals.conf of the user's own is theirs to keep, but it replaces ours
+	# whole, so say that it is in force. Under sudo, ~ is root's.
+	user_home=$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)
+	for f in kallos-portals.conf portals.conf; do
+		conf="$user_home/.config/xdg-desktop-portal/$f"
+		if [ -z "$destdir" ] && [ -e "$conf" ]; then
+			warn "$conf replaces Kallos's portal choices (file picker, screen sharing)"
+			note "to use Kallos's, move it away, then: systemctl --user restart xdg-desktop-portal"
+			break
+		fi
+	done
+fi
+
+if want yggdrasil; then
+	# yggdrasil as the desktop's file chooser: what tells xdg-desktop-portal of
+	# it, and what lets D-Bus start it. Removing these files (or the program)
+	# leaves the choice to the next picker installed.
+	install -d "$portaldir/portals" "$destdir$prefix/share/dbus-1/services" "$systemduserdir"
+	install -m644 "$root/yggdrasil/data/yggdrasil.portal" "$portaldir/portals/yggdrasil.portal"
+	unit="$systemduserdir/yggdrasil-portal.service"
+	tmp=$(mktemp)
+	sed "s|@bindir@|$prefix/bin|" "$root/yggdrasil/data/yggdrasil-portal.service.in" >"$tmp"
+	[ -n "$destdir" ] || ! differs "$tmp" "$unit" ||
+		later "the session has not seen yggdrasil's file chooser" \
+			"systemctl --user daemon-reload && systemctl --user restart xdg-desktop-portal"
+	install -m644 "$tmp" "$unit"
+	sed "s|@bindir@|$prefix/bin|" "$root/yggdrasil/data/org.freedesktop.impl.portal.desktop.yggdrasil.service.in" >"$tmp"
+	install -m644 "$tmp" "$destdir$prefix/share/dbus-1/services/org.freedesktop.impl.portal.desktop.yggdrasil.service"
+	rm -f "$tmp"
+	ok "yggdrasil's file chooser (portal, D-Bus and systemd files)"
 fi
 
 if want kosmos; then
