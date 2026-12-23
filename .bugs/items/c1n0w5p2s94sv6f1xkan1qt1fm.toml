@@ -1,0 +1,9 @@
+id = "c1n0w5p2s94sv6f1xkan1qt1fm"
+kind = "todo"
+title = "[kallos-lib] App windows that draw in HDR"
+description = "Only video reaches above SDR white today, through its own surface. An app's window is an sRGB swapchain. Wanted: a window that can ask for an extended range swapchain where its display is sent HDR, for HDR images and thumbnails. Both Vulkan drivers speak wp-color-management-v1 themselves, so this goes through the swapchain's colour space, not a second colour surface."
+author = "Claude Fable 5.2 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+created_at = "2026-12-23T00:43:51.794868115Z"
+updated_at = "2026-12-23T00:43:51.794882833Z"
