@@ -21,8 +21,8 @@
 #   ./dev reset     throw away everything local; match what is published
 #
 # `install` is the whole machine, not just a file copy: system packages, the
-# network stack, the submodules, the build, the binaries, the login screen and
-# the boot configuration. Every one of those is CHECKED first and only then
+# network stack, the submodules, the build, the binaries, the home folders, the
+# login screen and the boot configuration. Every one of those is CHECKED first and only then
 # OFFERED — a machine that is already set up prints OK lines and asks nothing,
 # and every question can be answered `n` without taking the rest down with it.
 # So it is the fresh-Arch command and the update command and the repair command,
@@ -43,16 +43,18 @@
 #   scripts/deps.sh     packages
 #   scripts/build.sh    cargo for every binary
 #   scripts/install.sh  copy the binaries into $PREFIX — only ever copies
+#   scripts/home.sh     no folders created in a home at login
 #   scripts/session.sh  the login screen + the boot GPU
 #   scripts/boot.sh     kernel flags, initramfs, loader timeout
 #   scripts/rig.sh      a private session beside the live one; `verify` runs
 #                       the session checks in it, no sudo, no TTY
 #
-# Two of those undo themselves, and `./dev` has no verb for it on purpose —
+# Three of those undo themselves, and `./dev` has no verb for it on purpose —
 # reverting is rare, deliberate, and reads better spelled out:
 #
 #   scripts/boot.sh revert      put the boot configuration back
 #   scripts/net.sh revert       put the network configuration back
+#   scripts/home.sh revert      let folders be created at login again
 #
 # Usage: ./dev [command] [flags]           (default command: install)
 set -euo pipefail
@@ -81,6 +83,7 @@ Commands
                   build        cargo (kosmos, then the suite; its test clients
                                with --test-clients)
                   binaries     copied into $PREFIX
+                  home folders none created at login
                   network      networkd/resolved/iwd, DHCP, the resolver
                   login screen greetd + phylax, and the GPU in the initramfs
                   boot         kernel flags and the loader timeout
@@ -265,6 +268,17 @@ step() {
 # does is make it permanent, and make it survive a captive portal.
 phase_net() {
 	"$root/scripts/net.sh" "$(askmode apply)"
+}
+
+# The user's own config, so it runs whatever the prefix is, but not for a
+# DESTDIR stage, which is not for this machine.
+phase_home() {
+	if [ -n "${DESTDIR:-}" ]; then
+		hdr "home folders"
+		skip "a DESTDIR stage — this home is left alone"
+		return 0
+	fi
+	"$root/scripts/home.sh" "$(askmode apply)"
 }
 
 # The submodules — the tree first, so a plain `git clone` with no --recursive
@@ -533,6 +547,7 @@ cmd_install() {
 	phase_build
 	phase_binaries
 	phase_log
+	step "home folders" phase_home
 	step network    phase_net
 	step "login screen" phase_session
 	step boot       phase_boot
@@ -589,14 +604,14 @@ case "$sub" in
 	# wants the one sentence that says where it went, not a usage dump.
 	up)
 		err "up is now install — ./dev install, or just ./dev"; exit 2 ;;
-	deps|session|boot|net)
-		# Naming the real modes, not `--help`: none of these four take one, and
+	deps|session|boot|net|home)
+		# Naming the real modes, not `--help`: none of these take one, and
 		# sending somebody to a usage error is a worse answer than no answer.
 		case "$sub" in
 			deps)    modes="check | install" ;;
 			session) modes="check | apply" ;;
 			boot)    modes="check | apply | revert | initramfs" ;;
-			net)     modes="check | apply | revert" ;;
+			net|home) modes="check | apply | revert" ;;
 		esac
 		err "$sub is a step inside ./dev install now — it checks, then offers"
 		note "to run or undo just this piece:  scripts/$sub.sh <$modes>"

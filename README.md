@@ -13,7 +13,7 @@ cd kallos && ./dev
 ```
 
 That is the whole of it. `./dev` is `./dev install`, and `install` means the
-machine, not a file copy — it works through seven steps — the tree first, then
+machine, not a file copy — it works through eight steps — the tree first, then
 the machine — in the order they depend on each other:
 
 | | |
@@ -22,6 +22,7 @@ the machine — in the order they depend on each other:
 | **packages** | pacman's list |
 | **build** | cargo for every binary (kosmos's test clients only with `--test-clients`) |
 | **binaries** | copied into `/usr/local` |
+| **home folders** | stops Desktop, Documents, Music and the rest being created in the home at login; folders are chosen in Settings instead |
 | **network** | networkd, resolved, iwd, DHCP, and the `resolv.conf` stub symlink |
 | **login screen** | greetd + phylax, and this machine's GPU into the initramfs |
 | **boot** | kernel flags and the loader timeout — firmware logo straight to the login screen, no console in between |
@@ -49,12 +50,16 @@ behind each flag. The **network** step rewrites the resolver — Arch ships
 tmpfiles rule and is why a captive-portal login hangs for minutes instead of
 loading.
 
-Both undo themselves, and `./dev` has no verb for it on purpose — reverting is
+The **home folders** step writes only to `~/.config`, and leaves folders that
+already exist alone.
+
+All three undo themselves, and `./dev` has no verb for it on purpose — reverting is
 rare, deliberate, and reads better spelled out:
 
 ```sh
 scripts/boot.sh revert
 scripts/net.sh revert
+scripts/home.sh revert
 ```
 
 Then reboot into it.
@@ -259,6 +264,7 @@ independently runnable, and running them directly is the normal way to iterate.
 | `scripts/session.sh` | the login screen and the boot GPU — checks, then asks |
 | `scripts/boot.sh` | kernel flags, the GPU into the initramfs, loader timeout; `initramfs` alone, and `revert` |
 | `scripts/net.sh` | networkd/resolved/iwd, DHCP, and the resolv.conf stub symlink; `revert` undoes it |
+| `scripts/home.sh` | keeps folders from being created in the home at login; `revert` undoes it |
 | `scripts/rig.sh` | a private session beside the live one (`start window\|headless\|tty`, `env`, `stop`); `verify` runs the session checks in a headless one — no sudo, no TTY, safe mid-session |
 | `scripts/lib/out.sh` | the shared output vocabulary — headers, labels, colour |
 | `scripts/lib/detect.sh` | what this machine is: init, seat backend, packaging, initramfs |
