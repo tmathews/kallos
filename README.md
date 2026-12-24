@@ -97,6 +97,7 @@ binary declares `kallos = { path = "../kallos-lib" }`.
 | `phylax/` | the locker and greeter |
 | `kallos-lib/` | the `kallos` crate the Rust binaries share |
 | `protocols/` | the protocols Kallos defines (repo `kallos-protocols`); kosmos and kallos-lib build from it, outside projects vendor it |
+| `wallpapers/` | the wallpapers Kallos comes with, and their credits (repo `kallos-wallpapers`) |
 | `yggdrasil/` | the file browser, and the viewer for pictures, video and comics |
 | `torrential/` | the torrent client — opt-in, `--apps` |
 | `techne/` | the drawing app — opt-in, `--apps` |

@@ -339,7 +339,7 @@ phase_binaries() {
 	if [ -w "$PREFIX" ] || [ -n "${DESTDIR:-}" ]; then
 		APPS="$APPS" ONLY="$ONLY" PREFIX="$PREFIX" KALLOS_PENDING="$pending" "$root/scripts/install.sh" "$CFG"
 	else
-		sudo APPS="$APPS" ONLY="$ONLY" PREFIX="$PREFIX" KALLOS_PENDING="$pending" "$root/scripts/install.sh" "$CFG"
+		sudo XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-}" APPS="$APPS" ONLY="$ONLY" PREFIX="$PREFIX" KALLOS_PENDING="$pending" "$root/scripts/install.sh" "$CFG"
 	fi
 }
 

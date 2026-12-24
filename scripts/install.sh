@@ -2,11 +2,10 @@
 # Install Kallos — the six binaries plus the data files that are still live.
 # Nothing else.
 #
-# There is no asset tree under share/kallos: hajime and the apps bake their
-# icons, fonts and shaders in with include_bytes!, and nothing in any tree
-# resolves a path under share/kallos. The portal and systemd files are the only
-# data that survives, and they live in kallosd/data/ because they are kallosd's
-# contract; phylax's greetd and PAM files are the same story for the greeter.
+# share/kallos holds only the cursor theme and the wallpapers: hajime and the
+# apps bake their icons, fonts and shaders in with include_bytes!. The portal
+# and systemd files live in kallosd/data/ because they are kallosd's contract;
+# phylax's greetd and PAM files are the same story for the greeter.
 #
 # This script only COPIES. Everything it installs is built by
 # scripts/build.sh beforehand — deliberately, so cargo never runs under the
@@ -22,7 +21,8 @@
 #   ONLY="a b"                              # just these binaries, and only the data
 #                                           # files that belong to them (kallosd's
 #                                           # portal/units/rules, phylax's PAM and
-#                                           # greetd files, kosmos's cursors)
+#                                           # greetd files, kosmos's cursors and
+#                                           # wallpapers)
 #   KALLOS_PENDING=<file>                   # append the follow-ups here rather
 #                                           # than printing them (./dev's summary)
 # System prefixes (the default /usr/local) need write access — run under sudo.
@@ -90,6 +90,9 @@ later() { pending+=("$1	$2"); }
 differs() { ! cmp -s "$1" "$2"; }
 
 bindir="$destdir$prefix/bin"
+# Asked before anything is copied: the default wallpaper is for a first install.
+first_install=1
+[ ! -e "$bindir/kosmos" ] || first_install=0
 portaldir="$destdir$prefix/share/xdg-desktop-portal"
 systemduserdir="$destdir$prefix/share/systemd/user"
 
@@ -201,6 +204,58 @@ if want kosmos; then
 	cp -RP --no-preserve=ownership "$root/kosmos/data/cursors/Adwaita" "$cursordir/Adwaita"
 	chmod -R u=rwX,go=rX "$cursordir/Adwaita"
 	ok "share/kallos/cursors/Adwaita"
+
+	# The wallpapers that come with Kallos, one folder per credit group. Each
+	# group is replaced whole, like the cursors; anything else there is kept.
+	wallsrc="$root/wallpapers"
+	walldir="$prefix/share/kallos/wallpapers"
+	default_wall="$walldir/nasa-iss/philippine-sea-sunrise.jpg"
+	if [ -f "$wallsrc/CREDITS.md" ]; then
+		install -d "$destdir$walldir"
+		for group in "$wallsrc"/*/; do
+			name=$(basename "$group")
+			rm -rf "$destdir$walldir/$name"
+			cp -R --no-preserve=ownership "$group" "$destdir$walldir/$name"
+			chmod -R u=rwX,go=rX "$destdir$walldir/$name"
+		done
+		install -m644 "$wallsrc/CREDITS.md" "$destdir$walldir/CREDITS.md"
+		ok "share/kallos/wallpapers/"
+	else
+		warn "wallpapers not installed: the wallpapers submodule is not checked out"
+	fi
+
+	# A first install starts with a wallpaper, and no later one touches it: having
+	# none is a choice too. First means no compositor here and no settings file,
+	# so a reinstall over kept settings is not one. Under sudo the settings are
+	# the invoking user's, so they are written as that user, never as root.
+	as_user=()
+	conf_home="${XDG_CONFIG_HOME:-}"
+	if [ "$EUID" = 0 ] && [ -n "${SUDO_USER:-}" ]; then
+		as_user=(runuser -u "$SUDO_USER" --)
+		conf_user="$SUDO_USER"
+	else
+		conf_user=$(id -un)
+	fi
+	if [ "${conf_home#/}" = "$conf_home" ]; then
+		if [ "${#as_user[@]}" -gt 0 ]; then
+			conf_home="$(getent passwd "$conf_user" | cut -d: -f6)/.config"
+		else
+			conf_home="$HOME/.config"
+		fi
+	fi
+	settings="$conf_home/kallos/settings"
+	if [ "$first_install" = 1 ] && [ -z "$destdir" ] && [ "$conf_user" != root ] && [ -f "$default_wall" ]; then
+		# noclobber: a settings file that is already there is never written to.
+		"${as_user[@]+"${as_user[@]}"}" bash -c '
+			[ ! -e "$1" ] || exit 3
+			mkdir -p "$(dirname "$1")" && set -C && printf "wallpaper = %s\n" "$2" >"$1"
+		' _ "$settings" "$default_wall" && rc=0 || rc=$?
+		case "$rc" in
+			0) ok "wallpaper = $default_wall (first install)" ;;
+			3) ;;
+			*) warn "the default wallpaper was not set in $settings" ;;
+		esac
+	fi
 fi
 
 if want kallosd; then

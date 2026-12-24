@@ -58,3 +58,7 @@
 	path = pinax
 	url = git@github.com:tmathews/pinax.git
 	branch = main
+[submodule "wallpapers"]
+	path = wallpapers
+	url = git@github.com:tmathews/kallos-wallpapers.git
+	branch = main
