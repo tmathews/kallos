@@ -398,6 +398,17 @@ verify() {
 		&& yes "home summon/dismiss/toggle reached kosmos through the daemon" \
 		|| no "home verbs did not move kosmos (enter +$((e1 - e0)), leave +$((l1 - l0)))"
 
+	# A toggle that names a view: opens it, moves to another without leaving,
+	# and leaves from the one it names.
+	e0=$(seen 'home: enter'); l0=$(seen 'home: leave')
+	ctl home toggle settings >/dev/null; sleep 1.5
+	ctl home toggle launch >/dev/null; sleep 1.5
+	e1=$(seen 'home: enter'); l1=$(seen 'home: leave')
+	ctl home toggle launch >/dev/null; sleep 1
+	[ $((e1 - e0)) -eq 1 ] && [ "$l1" -eq "$l0" ] && [ "$(seen 'home: leave')" -eq $((l0 + 1)) ] \
+		&& yes "home toggle <view> opens, moves between views, and closes the one it is on" \
+		|| no "home toggle <view> moved wrongly (enter +$((e1 - e0)), leave +$((l1 - l0)) before the close)"
+
 	# Self-healing: with the launcher gone, kosmos has no home client and
 	# hands the ask back; the daemon starts the launcher shown.
 	local hk hn
