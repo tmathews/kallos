@@ -29,11 +29,17 @@ Caps Lock is seat state in kosmos (locks are the seat's, not a keyboard's),
 so it rides on the home protocol too if cheap."""
 author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
 severity = 2
-state = "open"
+state = "closed"
+resolution = "fixed"
 tags = [
     "hajime",
     "kallosd",
     "kosmos",
 ]
 created_at = "2026-12-31T03:32:23.867693492Z"
-updated_at = "2026-12-31T03:32:23.868024413Z"
+updated_at = "2026-12-31T05:09:01.136594623Z"
+
+[[notes]]
+timestamp = "2026-12-31T05:09:01.133162070Z"
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+body = "Landed on main 2026-12-30 (feature osd). Confirmed on hardware by the user: audio, cell, Caps Lock, Wi-Fi, Bluetooth. Follow-ups: #zcgz (Bluetooth timer), #1484 (volume via protocol), #ehax (brightness). Not yet seen: mic popup, network popup, multi-output, eGPU output."
