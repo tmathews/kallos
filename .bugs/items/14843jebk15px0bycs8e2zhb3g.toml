@@ -1,0 +1,13 @@
+id = "14843jebk15px0bycs8e2zhb3g"
+kind = "todo"
+title = "[kallosd] Volume keys through kallos_audio_v1 so kallosctl can replace wpctl"
+description = "Key bindings run wpctl today. A kallosctl audio verb on kallos_audio_v1 would keep the suite on its own protocol. Kept on wpctl until then by decision."
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+tags = [
+    "kallosd",
+    "kosmos",
+]
+created_at = "2026-12-31T03:32:23.871086331Z"
+updated_at = "2026-12-31T03:32:23.871103764Z"
