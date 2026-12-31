@@ -43,8 +43,8 @@ crates=(kallosd kallosctl hajime phylax yggdrasil)
 
 # APPS=1 adds the four opt-in apps, exactly as scripts/build.sh does — build
 # and install must agree or the preflight below fails on binaries that were
-# never asked for. They install as plain binaries and nothing else: their icons
-# and shaders are include_bytes!'d, and none of them ships a .desktop file.
+# never asked for. Besides the binary an app brings only its launcher entry
+# (below): its icons and shaders are include_bytes!'d.
 [ "${APPS:-0}" = 1 ] && crates+=(torrential techne dromos pinax) || true
 
 # sentinel, the assistant: an app under APPS=1 when its tree is here (see
@@ -119,6 +119,20 @@ for c in "${crates[@]+"${crates[@]}"}"; do
 	install -m755 "$root/$c/target/$cfg/$c" "$bindir/$c"
 	ok "bin/$c"
 done
+# Launcher entries: a program that ships data/<name>.desktop.in gets one,
+# named after its Wayland app id so the launcher ties its windows to it. No
+# Icon line yet -- hajime draws a letter in its place. No follow-up: kallosd
+# watches the applications folders and picks up a change itself.
+appdir="$destdir$prefix/share/applications"
+for c in "${crates[@]+"${crates[@]}"}"; do
+	src="$root/$c/data/$c.desktop.in"
+	[ -f "$src" ] || continue
+	install -d "$appdir"
+	sed "s|@bindir@|$prefix/bin|g" "$src" >"$appdir/$c.desktop"
+	chmod 644 "$appdir/$c.desktop"
+	ok "share/applications/$c.desktop"
+done
+
 if want kallosd; then
 	# The suite's privileged helper (kallosd/src/bin/kallos-act.rs), and the
 	# polkit policy that says who may run which of its actions. Only for a
