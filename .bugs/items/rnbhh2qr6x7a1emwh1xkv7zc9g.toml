@@ -1,0 +1,39 @@
+id = "rnbhh2qr6x7a1emwh1xkv7zc9g"
+kind = "todo"
+title = "[hajime] Micro notifications (OSD): cell, volume, mic, Caps Lock, radios"
+description = """
+Small transient popups when state changes outside home: the cell kosmos
+shows, the volume, the mic mute, Caps Lock, and the Wi-Fi and Bluetooth
+radios.
+
+## Decisions (user, 2026-12-30)
+
+| Topic | Decision |
+|---|---|
+| Who draws | hajime, on a layer-shell surface on the overlay layer, no input |
+| Old overlay | hajime's layer-shell overlay fallback is removed; its layer-shell code becomes the OSD surface |
+| Reuse | The surface is meant to carry rich notifications later |
+| Home up | No popups while home is shown, a jump from home included |
+| Output | Only the output home would open on (pointer's, else the active one) |
+| Volume | Any change to the default device shows it, not only keys |
+| Settings | Settings > Home: osd.position, osd.show as a list of kinds |
+| Radios | Popup on any radio on/off change; the driver reports software off as a hard block, so no hard/soft claim |
+
+## Phases
+
+1. OSD surface in hajime, volume and mic popups, Settings, overlay cleanup.
+2. kallos-home-v1 v3: cell per output and the output home would open on.
+3. kallosd reads /dev/rfkill events so radio changes arrive at once.
+
+Caps Lock is seat state in kosmos (locks are the seat's, not a keyboard's),
+so it rides on the home protocol too if cheap."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 2
+state = "open"
+tags = [
+    "hajime",
+    "kallosd",
+    "kosmos",
+]
+created_at = "2026-12-31T03:32:23.867693492Z"
+updated_at = "2026-12-31T03:32:23.868024413Z"

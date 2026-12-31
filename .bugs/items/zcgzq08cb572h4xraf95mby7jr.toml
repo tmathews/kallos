@@ -1,0 +1,35 @@
+id = "zcgzq08cb572h4xraf95mby7jr"
+kind = "todo"
+title = "[kallosd] Bluetooth: drop the 30 s backstop timer, follow BlueZ and rfkill events only"
+description = """
+hajime keeps kallos_bluetooth_v1 bound while home is hidden (pairing
+prompts must reach it, and the radio popups watch it), so kallosd's
+Bluetooth watcher never parks. Its 30 s backstop timer then rebuilds
+the whole snapshot from BlueZ twice a minute all day.
+
+The timer looks unneeded now:
+
+| Reading | Source of changes |
+|---|---|
+| Adapter powered, devices, connected, paired, RSSI, battery | BlueZ signals (the watcher's own docs say it signals everything) |
+| rfkill block | /dev/rfkill events (kallosd 4aa0369) |
+| BlueZ restarting | NameOwnerChanged, followed since kallosd a3bd70a |
+
+## Work
+
+- Pass no refresh for Bluetooth, as Wi-Fi does since the osd work.
+- Check that nothing in the snapshot is read from sysfs or otherwise
+  unsignalled (only the rfkill block is, and that now has events).
+- Measure as for Wi-Fi: a private daemon under strace with one client
+  bound should make no calls while nothing changes.
+
+Don't pair, connect or toggle radios on the live machine while testing."""
+author = "Claude Opus 5.5 (agent) <noreply@anthropic.com>"
+severity = 4
+state = "open"
+tags = [
+    "hajime",
+    "kallosd",
+]
+created_at = "2026-12-31T04:38:51.836100793Z"
+updated_at = "2026-12-31T04:38:51.836371391Z"
